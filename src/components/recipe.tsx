@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS } from '../lib/constants'
 import type { Freshness, ProteinSource } from '../lib/types'
+import { formatQuantity, type Quantity } from '../lib/units'
 import { CheckIcon, ClockIcon, MinusIcon, PlusIcon } from './icons'
 
 /** Placeholder look per protein source until recipes have photos. */
@@ -184,5 +185,39 @@ export function ToggleChip({
     >
       {children}
     </button>
+  )
+}
+
+type ScaledIngredientLine = {
+  id: string
+  ingredient_id: string
+  note: string | null
+  ingredient: { name: string }
+  scaled: Quantity
+}
+
+/** Scaled ingredient list with a «Vorrat» marker for pantry items. */
+export function ScaledIngredientList({
+  lines,
+  pantryIds,
+}: {
+  lines: readonly ScaledIngredientLine[]
+  pantryIds: ReadonlySet<string>
+}) {
+  return (
+    <ul className="divide-y divide-line rounded-3xl bg-card px-5 ring-1 ring-line">
+      {lines.map((line) => (
+        <li key={line.id} className="flex items-baseline gap-4 py-3">
+          <span className="w-20 shrink-0 font-bold tabular-nums">{formatQuantity(line.scaled)}</span>
+          <span className="min-w-0 flex-1">
+            {line.ingredient.name}
+            {line.note && <span className="text-ink-muted">, {line.note}</span>}
+          </span>
+          {pantryIds.has(line.ingredient_id) && (
+            <span className="shrink-0 text-xs font-semibold text-ink-muted">Vorrat</span>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
