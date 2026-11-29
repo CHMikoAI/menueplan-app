@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AppShell } from './components/AppShell'
+import { CookingPage } from './pages/CookingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlanWizardPage } from './pages/PlanWizardPage'
 import { RecipeDetailPage } from './pages/RecipeDetailPage'
@@ -23,4 +24,6 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
+  // Full-screen cooking mode without the tab bar.
+  { path: '/kochen/:id', element: <CookingPage /> },
 ])
