@@ -45,8 +45,9 @@ Types via `generate_typescript_types`. Seed via `execute_sql` with the content o
 
 ```
 src/
-  lib/         pure, framework-free logic + *.test.ts (allocation, scaling, nutrition, shopping list, week)
+  lib/         pure, framework-free logic + *.test.ts (allocation, scaling, nutrition, shopping list, week, timers)
   data/        Supabase client, TanStack Query hooks (one file per area)
+  cooking/     cooking mode: session hook (localStorage), timers UI, wake lock, Web Audio alarm
   auth/        session context, magic link
   components/  shared UI (AppShell, TabBar, ui.tsx primitives, icons)
   pages/       one component per route

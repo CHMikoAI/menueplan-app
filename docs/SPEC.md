@@ -104,3 +104,15 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 - Neue User erhalten per Trigger `profiles`, `user_settings` (2 Portionen, Einkauf Mo, Kochtage Mo/Mi/Fr) und den Standard-Vorrat (`is_pantry_default`).
 - `profiles.is_admin` kann ein User nicht selbst ändern.
 - Der Plan wird über die Funktion `save_meal_plan` atomar gespeichert (Plan anlegen bzw. Einträge ersetzen).
+
+**Kochmodus (M3)**
+- Route `/kochen/:id?portionen=N`, ohne Tab-Leiste. Einstieg über «Kochen» in der Woche und «Jetzt kochen» im Rezeptdetail.
+- Ansicht 0 ist die Übersicht «Bereitlegen» mit skalierten Zutaten und deiner Notiz. Danach folgt ein Schritt pro Ansicht und am Schluss die Bewertung. Die Zutaten sind jederzeit über «Zutaten» erreichbar.
+- Timer: vorbelegt aus `timer_seconds`, mit ±1 Min verstellbar (auch während sie laufen). Ein klingelnder Timer lässt sich mit +1 Min schlummern. Mehrere laufen parallel und sind in einer Leiste oben auf jedem Schritt sichtbar.
+- Die Restzeit wird immer aus dem Endzeitpunkt berechnet. Schritt, Portionen und Timer liegen in `localStorage` (12 h gültig), damit ein Reload oder ein von Safari verworfener Tab nichts verliert.
+- Alarm per Web Audio (Ton, auf Android auch Vibration), nur solange der Kochmodus offen ist. Am iPhone schaltet der Stummschalter den Ton ab.
+- Der Bildschirm bleibt per Screen Wake Lock an. Ohne Unterstützung erscheint ein Hinweis.
+
+**Bewertung und Notizen (M3)**
+- Bewertung am Ende des Kochmodus und im Rezeptdetail. Sie setzt `cooked_at`. In der Woche erscheint «Gekocht», wenn `cooked_at` in der Planungswoche liegt.
+- Eine Notiz pro Rezept und User, bearbeitbar im Rezeptdetail und am Ende des Kochmodus. Sie wird in der Übersicht des Kochmodus angezeigt. Eine leere Notiz löscht den Eintrag.
