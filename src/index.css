@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+/*
+ * Brand palette (from the logo). Use the semantic tokens below in components,
+ * so a dark theme later only has to redefine the semantic variables.
+ */
+@theme {
+  --color-forest: #0e3b2e;
+  --color-lime: #c6f432;
+  --color-tomato: #ff5a36;
+  --color-cream: #fff6e8;
+
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* Semantic tokens: light theme (the only theme for now). */
+:root {
+  --surface: var(--color-cream);
+  --card: #ffffff;
+  --ink: var(--color-forest);
+  --ink-muted: color-mix(in oklab, var(--color-forest) 72%, var(--color-cream));
+  --line: color-mix(in oklab, var(--color-forest) 12%, transparent);
+  --primary: var(--color-forest);
+  --on-primary: var(--color-cream);
+  --accent: var(--color-lime);
+  --on-accent: var(--color-forest);
+  --alert: var(--color-tomato);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-alert: var(--alert);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background-color: var(--surface);
+  }
+
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-lime);
+    outline-offset: 2px;
+  }
+}
