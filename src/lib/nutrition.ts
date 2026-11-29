@@ -1,3 +1,4 @@
+import { scaleLines, type ReferenceAmounts, type ScalableLine } from './scaling'
 import type { BaseUnit, Quantity } from './units'
 
 /** Approximate grams per unit (docs/SPEC.md). Pieces use the ingredient's grams_per_piece. */
@@ -81,4 +82,13 @@ export function roundNutrition(values: NutritionValues): NutritionValues {
     fat: Math.round(values.fat),
     fiber: Math.round(values.fiber),
   }
+}
+
+/** Nutrition per portion of a recipe cooked for `portions` (amounts scaled and rounded first). */
+export function recipeNutritionPerPortion(
+  recipe: { base_portions: number; lines: readonly (ScalableLine & { ingredient: NutritionFacts })[] },
+  portions: number,
+  referenceAmounts: ReferenceAmounts = {},
+): NutritionResult {
+  return nutritionPerPortion(scaleLines(recipe.lines, portions, recipe.base_portions, referenceAmounts), portions)
 }
