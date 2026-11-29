@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import {
+  addDays,
+  dateOfWeekday,
+  daysAfterShopping,
+  formatWeekRange,
+  getPlanningWeekStart,
+  isoWeekday,
+  parseIsoDate,
+  toIsoDate,
+} from './week'
+
+describe('getPlanningWeekStart', () => {
+  it('returns the Monday of the current week from Monday to Saturday', () => {
+    expect(getPlanningWeekStart(new Date(2026, 10, 30))).toBe('2026-11-30') // Monday
+    expect(getPlanningWeekStart(new Date(2026, 11, 2, 18, 30))).toBe('2026-11-30') // Wednesday evening
+    expect(getPlanningWeekStart(new Date(2026, 11, 5, 23, 59))).toBe('2026-11-30') // Saturday
+  })
+
+  it('switches to the coming week on Sunday', () => {
+    expect(getPlanningWeekStart(new Date(2026, 10, 29, 9, 0))).toBe('2026-11-30')
+    expect(getPlanningWeekStart(new Date(2026, 11, 6))).toBe('2026-12-07')
+  })
+
+  it('handles month and year boundaries', () => {
+    expect(getPlanningWeekStart(new Date(2027, 0, 1))).toBe('2026-12-28') // Friday
+    expect(getPlanningWeekStart(new Date(2027, 0, 3))).toBe('2027-01-04') // Sunday
+  })
+})
+
+describe('date helpers', () => {
+  it('converts between Date and ISO strings', () => {
+    expect(toIsoDate(parseIsoDate('2026-03-09'))).toBe('2026-03-09')
+    expect(toIsoDate(addDays(parseIsoDate('2026-02-27'), 2))).toBe('2026-03-01')
+  })
+
+  it('computes ISO weekdays', () => {
+    expect(isoWeekday(new Date(2026, 10, 30))).toBe(1)
+    expect(isoWeekday(new Date(2026, 10, 29))).toBe(7)
+  })
+
+  it('finds the date of a weekday in a plan week', () => {
+    expect(toIsoDate(dateOfWeekday('2026-11-30', 3))).toBe('2026-12-02')
+    expect(toIsoDate(dateOfWeekday('2026-11-30', 7))).toBe('2026-12-06')
+  })
+
+  it('formats the week range', () => {
+    expect(formatWeekRange('2026-11-30')).toBe('30.11. – 6.12.')
+  })
+})
+
+describe('daysAfterShopping', () => {
+  it('counts forward within the week', () => {
+    expect(daysAfterShopping(1, 1)).toBe(0)
+    expect(daysAfterShopping(3, 1)).toBe(2)
+    expect(daysAfterShopping(5, 1)).toBe(4)
+  })
+
+  it('wraps around the weekly cycle', () => {
+    expect(daysAfterShopping(1, 4)).toBe(4)
+    expect(daysAfterShopping(3, 6)).toBe(4)
+  })
+})

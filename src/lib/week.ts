@@ -1,0 +1,66 @@
+import type { IsoDate, Weekday } from './types'
+
+/** ISO weekday (1 = Monday ... 7 = Sunday) of a local date. */
+export function isoWeekday(date: Date): Weekday {
+  return (((date.getDay() + 6) % 7) + 1) as Weekday
+}
+
+export function isWeekday(value: number): value is Weekday {
+  return Number.isInteger(value) && value >= 1 && value <= 7
+}
+
+/** Local calendar date as `YYYY-MM-DD`. */
+export function toIsoDate(date: Date): IsoDate {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+/** Parses `YYYY-MM-DD` as a local date (midnight). */
+export function parseIsoDate(value: IsoDate): Date {
+  const [y, m, d] = value.split('-').map(Number)
+  if (!y || !m || !d) throw new Error(`Invalid ISO date: ${value}`)
+  return new Date(y, m - 1, d)
+}
+
+export function addDays(date: Date, days: number): Date {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  next.setDate(next.getDate() + days)
+  return next
+}
+
+/**
+ * Monday of the week that is being planned. Recipes are published on Sunday,
+ * so from Sunday on the coming week is planned.
+ */
+export function getPlanningWeekStart(now: Date = new Date()): IsoDate {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const weekday = isoWeekday(today)
+  const offset = weekday === 7 ? 1 : 1 - weekday
+  return toIsoDate(addDays(today, offset))
+}
+
+/** Date of a weekday within the week starting at `weekStart` (a Monday). */
+export function dateOfWeekday(weekStart: IsoDate, day: Weekday): Date {
+  return addDays(parseIsoDate(weekStart), day - 1)
+}
+
+/** Short date label like `30.11.` */
+export function formatShortDate(date: Date): string {
+  return `${date.getDate()}.${date.getMonth() + 1}.`
+}
+
+/** Label like `30.11. – 6.12.` for the week starting at `weekStart`. */
+export function formatWeekRange(weekStart: IsoDate): string {
+  const start = parseIsoDate(weekStart)
+  return `${formatShortDate(start)} – ${formatShortDate(addDays(start, 6))}`
+}
+
+/**
+ * Days between the shopping day and a cooking day, counted forward in the
+ * weekly cycle: shopping on Thursday, cooking on Monday = 4 days after.
+ */
+export function daysAfterShopping(day: Weekday, shoppingDay: Weekday): number {
+  return (day - shoppingDay + 7) % 7
+}
