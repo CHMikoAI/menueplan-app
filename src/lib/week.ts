@@ -51,6 +51,11 @@ export function formatShortDate(date: Date): string {
   return `${date.getDate()}.${date.getMonth() + 1}.`
 }
 
+/** Date label like `2.12.2026` */
+export function formatDate(date: Date): string {
+  return `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`
+}
+
 /** Label like `30.11. – 6.12.` for the week starting at `weekStart`. */
 export function formatWeekRange(weekStart: IsoDate): string {
   const start = parseIsoDate(weekStart)

@@ -1,4 +1,4 @@
-import type { Category, Freshness, ProteinSource, SideType, Unit, Weekday } from './types'
+import type { Category, Freshness, ProteinSource, Rating, SideType, Unit, Weekday } from './types'
 
 /** Rule 1 (hard): `frisch` recipes at most this many days after the shopping day. See docs/SPEC.md. */
 export const FRESH_MAX_DAYS_AFTER_SHOPPING = 2
@@ -37,6 +37,13 @@ export const FRESHNESS_LABELS: Record<Freshness, string> = {
   frisch: 'Frisch',
   robust: 'Gut haltbar',
 }
+
+/** Rating options in display order (M3). A rating also marks the recipe as cooked. */
+export const RATING_OPTIONS: readonly { value: Rating; label: string; emoji: string }[] = [
+  { value: 'nie_wieder', label: 'Nie wieder', emoji: '👎' },
+  { value: 'gut', label: 'Gut', emoji: '👍' },
+  { value: 'favorit', label: 'Favorit', emoji: '❤️' },
+]
 
 export const SIDE_TYPE_LABELS: Record<SideType, string> = {
   reis: 'Reis',
