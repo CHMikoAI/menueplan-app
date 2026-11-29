@@ -1,8 +1,12 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { PlanWizardPage } from './pages/PlanWizardPage'
+import { RecipeDetailPage } from './pages/RecipeDetailPage'
+import { RecipesPage } from './pages/RecipesPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ShoppingPage } from './pages/ShoppingPage'
+import { WeekPage } from './pages/WeekPage'
 
 export const router = createBrowserRouter([
   {
@@ -10,18 +14,11 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to="/woche" replace /> },
-      {
-        path: 'woche',
-        element: <PlaceholderPage title="Woche" text="Hier planst du bald deine Woche." />,
-      },
-      {
-        path: 'einkauf',
-        element: <PlaceholderPage title="Einkauf" text="Hier erscheint bald deine Einkaufsliste." />,
-      },
-      {
-        path: 'rezepte',
-        element: <PlaceholderPage title="Rezepte" text="Hier findest du bald alle Rezepte." />,
-      },
+      { path: 'woche', element: <WeekPage /> },
+      { path: 'woche/planen', element: <PlanWizardPage /> },
+      { path: 'einkauf', element: <ShoppingPage /> },
+      { path: 'rezepte', element: <RecipesPage /> },
+      { path: 'rezepte/:id', element: <RecipeDetailPage /> },
       { path: 'einstellungen', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
