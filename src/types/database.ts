@@ -1,0 +1,678 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      ingredients: {
+        Row: {
+          carbs_per_100g: number
+          category: Database["public"]["Enums"]["ingredient_category"]
+          created_at: string
+          default_unit: Database["public"]["Enums"]["unit"]
+          fat_per_100g: number
+          fiber_per_100g: number
+          grams_per_piece: number | null
+          id: string
+          is_pantry_default: boolean
+          kcal_per_100g: number
+          name: string
+          nutrition_source: Database["public"]["Enums"]["nutrition_source"]
+          protein_per_100g: number
+        }
+        Insert: {
+          carbs_per_100g?: number
+          category?: Database["public"]["Enums"]["ingredient_category"]
+          created_at?: string
+          default_unit?: Database["public"]["Enums"]["unit"]
+          fat_per_100g?: number
+          fiber_per_100g?: number
+          grams_per_piece?: number | null
+          id?: string
+          is_pantry_default?: boolean
+          kcal_per_100g?: number
+          name: string
+          nutrition_source?: Database["public"]["Enums"]["nutrition_source"]
+          protein_per_100g?: number
+        }
+        Update: {
+          carbs_per_100g?: number
+          category?: Database["public"]["Enums"]["ingredient_category"]
+          created_at?: string
+          default_unit?: Database["public"]["Enums"]["unit"]
+          fat_per_100g?: number
+          fiber_per_100g?: number
+          grams_per_piece?: number | null
+          id?: string
+          is_pantry_default?: boolean
+          kcal_per_100g?: number
+          name?: string
+          nutrition_source?: Database["public"]["Enums"]["nutrition_source"]
+          protein_per_100g?: number
+        }
+        Relationships: []
+      }
+      manual_items: {
+        Row: {
+          category: Database["public"]["Enums"]["ingredient_category"]
+          checked: boolean
+          created_at: string
+          id: string
+          label: string
+          plan_id: string
+        }
+        Insert: {
+          category?: Database["public"]["Enums"]["ingredient_category"]
+          checked?: boolean
+          created_at?: string
+          id?: string
+          label: string
+          plan_id: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["ingredient_category"]
+          checked?: boolean
+          created_at?: string
+          id?: string
+          label?: string
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manual_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "meal_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meal_plan_items: {
+        Row: {
+          created_at: string
+          day: number
+          id: string
+          plan_id: string
+          portions: number
+          recipe_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: number
+          id?: string
+          plan_id: string
+          portions: number
+          recipe_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: number
+          id?: string
+          plan_id?: string
+          portions?: number
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_plan_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "meal_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_plan_items_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meal_plans: {
+        Row: {
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          is_admin: boolean
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id: string
+          is_admin?: boolean
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          is_admin?: boolean
+        }
+        Relationships: []
+      }
+      ratings: {
+        Row: {
+          cooked_at: string
+          rating: Database["public"]["Enums"]["rating_value"]
+          recipe_id: string
+          user_id: string
+        }
+        Insert: {
+          cooked_at?: string
+          rating: Database["public"]["Enums"]["rating_value"]
+          recipe_id: string
+          user_id?: string
+        }
+        Update: {
+          cooked_at?: string
+          rating?: Database["public"]["Enums"]["rating_value"]
+          recipe_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ratings_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_ingredients: {
+        Row: {
+          amount: number
+          id: string
+          ingredient_id: string
+          note: string | null
+          position: number
+          recipe_id: string
+          side_type: Database["public"]["Enums"]["side_type"] | null
+          unit: Database["public"]["Enums"]["unit"]
+        }
+        Insert: {
+          amount: number
+          id?: string
+          ingredient_id: string
+          note?: string | null
+          position?: number
+          recipe_id: string
+          side_type?: Database["public"]["Enums"]["side_type"] | null
+          unit: Database["public"]["Enums"]["unit"]
+        }
+        Update: {
+          amount?: number
+          id?: string
+          ingredient_id?: string
+          note?: string | null
+          position?: number
+          recipe_id?: string
+          side_type?: Database["public"]["Enums"]["side_type"] | null
+          unit?: Database["public"]["Enums"]["unit"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_notes: {
+        Row: {
+          note: string
+          recipe_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          note: string
+          recipe_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          note?: string
+          recipe_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_notes_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_steps: {
+        Row: {
+          content: string
+          id: string
+          position: number
+          recipe_id: string
+          timer_seconds: number | null
+          title: string | null
+        }
+        Insert: {
+          content: string
+          id?: string
+          position: number
+          recipe_id: string
+          timer_seconds?: number | null
+          title?: string | null
+        }
+        Update: {
+          content?: string
+          id?: string
+          position?: number
+          recipe_id?: string
+          timer_seconds?: number | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_steps_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          active_minutes: number
+          base_portions: number
+          created_at: string
+          cuisine: string | null
+          description: string | null
+          freshness: Database["public"]["Enums"]["freshness"]
+          id: string
+          image_url: string | null
+          protein_source: Database["public"]["Enums"]["protein_source"]
+          tags: string[]
+          title: string
+          total_minutes: number
+        }
+        Insert: {
+          active_minutes: number
+          base_portions?: number
+          created_at?: string
+          cuisine?: string | null
+          description?: string | null
+          freshness: Database["public"]["Enums"]["freshness"]
+          id?: string
+          image_url?: string | null
+          protein_source: Database["public"]["Enums"]["protein_source"]
+          tags?: string[]
+          title: string
+          total_minutes: number
+        }
+        Update: {
+          active_minutes?: number
+          base_portions?: number
+          created_at?: string
+          cuisine?: string | null
+          description?: string | null
+          freshness?: Database["public"]["Enums"]["freshness"]
+          id?: string
+          image_url?: string | null
+          protein_source?: Database["public"]["Enums"]["protein_source"]
+          tags?: string[]
+          title?: string
+          total_minutes?: number
+        }
+        Relationships: []
+      }
+      shopping_checks: {
+        Row: {
+          checked_at: string
+          item_key: string
+          plan_id: string
+        }
+        Insert: {
+          checked_at?: string
+          item_key: string
+          plan_id: string
+        }
+        Update: {
+          checked_at?: string
+          item_key?: string
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_checks_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "meal_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_pantry: {
+        Row: {
+          ingredient_id: string
+          user_id: string
+        }
+        Insert: {
+          ingredient_id: string
+          user_id?: string
+        }
+        Update: {
+          ingredient_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_pantry_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_reference_amounts: {
+        Row: {
+          grams_per_portion: number
+          side_type: Database["public"]["Enums"]["side_type"]
+          user_id: string
+        }
+        Insert: {
+          grams_per_portion: number
+          side_type: Database["public"]["Enums"]["side_type"]
+          user_id?: string
+        }
+        Update: {
+          grams_per_portion?: number
+          side_type?: Database["public"]["Enums"]["side_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_settings: {
+        Row: {
+          cooking_days: number[]
+          default_portions: number
+          excluded_tags: string[]
+          shopping_day: number
+          short_days: number[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cooking_days?: number[]
+          default_portions?: number
+          excluded_tags?: string[]
+          shopping_day?: number
+          short_days?: number[]
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          cooking_days?: number[]
+          default_portions?: number
+          excluded_tags?: string[]
+          shopping_day?: number
+          short_days?: number[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      weekly_suggestions: {
+        Row: {
+          position: number
+          recipe_id: string
+          week_start: string
+        }
+        Insert: {
+          position: number
+          recipe_id: string
+          week_start: string
+        }
+        Update: {
+          position?: number
+          recipe_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_suggestions_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      save_meal_plan: {
+        Args: { p_items: Json; p_week_start: string }
+        Returns: string
+      }
+    }
+    Enums: {
+      freshness: "frisch" | "robust"
+      ingredient_category:
+        | "gemuese_fruechte"
+        | "fleisch_fisch"
+        | "milch_eier"
+        | "brot_backwaren"
+        | "vorrat_trocken"
+        | "tiefkuehl"
+        | "sonstiges"
+      nutrition_source: "schaetzung" | "blv"
+      protein_source:
+        | "fisch"
+        | "gefluegel"
+        | "rind"
+        | "schwein"
+        | "huelsenfruechte"
+        | "eier_milch"
+      rating_value: "nie_wieder" | "gut" | "favorit"
+      side_type: "reis" | "pasta" | "quinoa" | "kartoffeln" | "couscous"
+      unit: "g" | "kg" | "ml" | "l" | "stk" | "el" | "tl" | "prise"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      freshness: ["frisch", "robust"],
+      ingredient_category: [
+        "gemuese_fruechte",
+        "fleisch_fisch",
+        "milch_eier",
+        "brot_backwaren",
+        "vorrat_trocken",
+        "tiefkuehl",
+        "sonstiges",
+      ],
+      nutrition_source: ["schaetzung", "blv"],
+      protein_source: [
+        "fisch",
+        "gefluegel",
+        "rind",
+        "schwein",
+        "huelsenfruechte",
+        "eier_milch",
+      ],
+      rating_value: ["nie_wieder", "gut", "favorit"],
+      side_type: ["reis", "pasta", "quinoa", "kartoffeln", "couscous"],
+      unit: ["g", "kg", "ml", "l", "stk", "el", "tl", "prise"],
+    },
+  },
+} as const
