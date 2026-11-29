@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { BasketIcon } from '../components/icons'
+import { BasketIcon, CheckIcon, PotIcon } from '../components/icons'
 import { PortionStepper, RecipeCardBody } from '../components/recipe'
 import { Button, Card, ErrorState, LoadingState, Notice, PageHeader } from '../components/ui'
 import { MAX_PORTIONS, MIN_PORTIONS, useMealPlan, useUpdatePortions, type MealPlan } from '../data/plans'
+import { useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { useReferenceAmounts, useUserSettings, type ReferenceAmounts, type UserSettings } from '../data/settings'
 import { findFreshnessViolations, freshnessTipSubject } from '../lib/allocation'
 import { WEEKDAY_LONG } from '../lib/constants'
 import { recipeNutritionPerPortion, roundNutrition } from '../lib/nutrition'
 import type { IsoDate } from '../lib/types'
-import { dateOfWeekday, formatShortDate, formatWeekRange, getPlanningWeekStart } from '../lib/week'
+import { dateOfWeekday, formatShortDate, formatWeekRange, getPlanningWeekStart, parseIsoDate } from '../lib/week'
 
 export function WeekPage() {
   const [weekStart] = useState(() => getPlanningWeekStart())
@@ -18,6 +19,7 @@ export function WeekPage() {
   const recipes = useRecipeMap()
   const settings = useUserSettings()
   const references = useReferenceAmounts()
+  const ratings = useRatings()
 
   const header = <PageHeader title="Woche" subtitle={formatWeekRange(weekStart)} />
 
@@ -57,6 +59,7 @@ export function WeekPage() {
           recipes={recipes.data}
           settings={settings.data}
           references={references.data}
+          ratings={ratings.data}
         />
       ) : (
         <EmptyWeek />
@@ -88,12 +91,14 @@ function PlanView({
   recipes,
   settings,
   references,
+  ratings,
 }: {
   plan: MealPlan
   weekStart: IsoDate
   recipes: Map<string, Recipe>
   settings: UserSettings
   references: ReferenceAmounts
+  ratings: Map<string, RatingEntry> | undefined
 }) {
   const navigate = useNavigate()
   const updatePortions = useUpdatePortions(weekStart)
@@ -140,11 +145,22 @@ function PlanView({
           const recipe = recipes.get(item.recipe_id)
           if (!recipe) return null
           const protein = roundNutrition(recipeNutritionPerPortion(recipe, item.portions, references).perPortion).protein
+          // Cooked this week = rated since the start of the plan week (a rating sets cooked_at).
+          const cookedAt = ratings?.get(recipe.id)?.cooked_at
+          const cooked = cookedAt ? new Date(cookedAt) >= parseIsoDate(weekStart) : false
           return (
             <li key={item.id}>
-              <h2 className="mb-2 px-1 text-sm font-bold tracking-wide text-ink-muted uppercase">
-                {WEEKDAY_LONG[item.day]} {formatShortDate(dateOfWeekday(weekStart, item.day))}
-              </h2>
+              <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                <h2 className="text-sm font-bold tracking-wide text-ink-muted uppercase">
+                  {WEEKDAY_LONG[item.day]} {formatShortDate(dateOfWeekday(weekStart, item.day))}
+                </h2>
+                {cooked && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">
+                    <CheckIcon className="size-3.5" strokeWidth={3} />
+                    Gekocht
+                  </span>
+                )}
+              </div>
               <div className="rounded-3xl bg-card p-3 shadow-sm ring-1 ring-line">
                 <Link
                   to={`/rezepte/${recipe.id}?portionen=${item.portions}`}
@@ -152,7 +168,14 @@ function PlanView({
                 >
                   <RecipeCardBody recipe={recipe} protein={protein} />
                 </Link>
-                <div className="mt-3 flex items-center justify-end gap-3 border-t border-line pt-3">
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+                  <Link
+                    to={`/kochen/${recipe.id}?portionen=${item.portions}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent transition active:scale-95"
+                  >
+                    <PotIcon className="size-5" />
+                    Kochen
+                  </Link>
                   <PortionStepper
                     value={item.portions}
                     min={MIN_PORTIONS}

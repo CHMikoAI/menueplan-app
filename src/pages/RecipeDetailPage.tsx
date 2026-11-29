@@ -1,15 +1,20 @@
 import { useState } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ChevronLeftIcon, ClockIcon } from '../components/icons'
-import { Chip, PortionStepper, RecipeTile } from '../components/recipe'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ChevronLeftIcon, ClockIcon, PotIcon } from '../components/icons'
+import { NoteEditor } from '../components/NoteEditor'
+import { RatingPicker } from '../components/RatingPicker'
+import { Chip, PortionStepper, RecipeTile, ScaledIngredientList } from '../components/recipe'
 import { Card, ErrorState, LoadingState, PageHeader } from '../components/ui'
+import { useRecipeNotes } from '../data/notes'
 import { MAX_PORTIONS, MIN_PORTIONS } from '../data/plans'
+import { useRateRecipe, useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
 import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS } from '../lib/constants'
 import { nutritionPerPortion, roundNutrition } from '../lib/nutrition'
 import { scaleLines } from '../lib/scaling'
-import { formatQuantity } from '../lib/units'
+import { formatDuration } from '../lib/timers'
+import { formatDate } from '../lib/week'
 
 function parsePortions(value: string | null): number | null {
   const n = Number(value)
@@ -23,12 +28,14 @@ export function RecipeDetailPage() {
   const settings = useUserSettings()
   const references = useReferenceAmounts()
   const pantry = usePantry()
+  const ratings = useRatings()
+  const notes = useRecipeNotes()
 
-  const queries = [recipes, settings, references, pantry]
+  const queries = [recipes, settings, references, pantry, ratings, notes]
   if (queries.some((q) => q.isPending)) return <LoadingState />
 
   const error = queries.find((q) => q.error)?.error
-  if (error || !recipes.data || !settings.data || !references.data || !pantry.data) {
+  if (error || !recipes.data || !settings.data || !references.data || !pantry.data || !ratings.data || !notes.data) {
     return <ErrorState error={error} onRetry={() => queries.forEach((q) => void q.refetch())} />
   }
 
@@ -51,6 +58,8 @@ export function RecipeDetailPage() {
       initialPortions={parsePortions(searchParams.get('portionen')) ?? settings.data.default_portions}
       references={references.data}
       pantryIds={new Set(pantry.data.map((p) => p.ingredient_id))}
+      rating={ratings.data.get(recipe.id) ?? null}
+      note={notes.data.get(recipe.id) ?? ''}
     />
   )
 }
@@ -60,13 +69,18 @@ function RecipeDetail({
   initialPortions,
   references,
   pantryIds,
+  rating,
+  note,
 }: {
   recipe: Recipe
   initialPortions: number
   references: ReferenceAmounts
   pantryIds: ReadonlySet<string>
+  rating: RatingEntry | null
+  note: string
 }) {
   const navigate = useNavigate()
+  const rate = useRateRecipe()
   const location = useLocation()
   const [portions, setPortions] = useState(initialPortions)
 
@@ -131,20 +145,9 @@ function RecipeDetail({
           </h2>
           <PortionStepper value={portions} min={MIN_PORTIONS} max={MAX_PORTIONS} onChange={setPortions} />
         </div>
-        <ul className="mt-4 divide-y divide-line rounded-3xl bg-card px-5 ring-1 ring-line">
-          {lines.map((line) => (
-            <li key={line.id} className="flex items-baseline gap-4 py-3">
-              <span className="w-20 shrink-0 font-bold tabular-nums">{formatQuantity(line.scaled)}</span>
-              <span className="min-w-0 flex-1">
-                {line.ingredient.name}
-                {line.note && <span className="text-ink-muted">, {line.note}</span>}
-              </span>
-              {pantryIds.has(line.ingredient_id) && (
-                <span className="shrink-0 text-xs font-semibold text-ink-muted">Vorrat</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4">
+          <ScaledIngredientList lines={lines} pantryIds={pantryIds} />
+        </div>
       </section>
 
       <section className="mt-8" aria-labelledby="steps">
@@ -164,7 +167,7 @@ function RecipeDetail({
                   <p className="mt-2">
                     <Chip>
                       <ClockIcon className="size-3.5" />
-                      {formatTimer(step.timer_seconds)}
+                      {formatDuration(step.timer_seconds * 1000)}
                     </Chip>
                   </p>
                 )}
@@ -173,6 +176,36 @@ function RecipeDetail({
           ))}
         </ol>
       </section>
+
+      <section className="mt-10 flex flex-col gap-3" aria-labelledby="rating">
+        <h2 id="rating" className="text-xl font-extrabold">
+          Deine Bewertung
+        </h2>
+        <RatingPicker
+          value={rating?.rating ?? null}
+          disabled={rate.isPending}
+          onChange={(value) => rate.mutate({ recipeId: recipe.id, rating: value })}
+        />
+        <p className="text-sm text-ink-muted">
+          {rating
+            ? `Zuletzt gekocht am ${formatDate(new Date(rating.cooked_at))}.`
+            : 'Noch nicht gekocht. Eine Bewertung markiert das Rezept als gekocht.'}
+        </p>
+      </section>
+
+      <section className="mt-8">
+        <NoteEditor recipeId={recipe.id} initialNote={note} />
+      </section>
+
+      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 mt-8">
+        <Link
+          to={`/kochen/${recipe.id}?portionen=${portions}`}
+          className="flex min-h-14 items-center justify-center gap-2 rounded-3xl bg-primary px-5 text-lg font-bold text-on-primary shadow-lg transition active:scale-[0.99]"
+        >
+          <PotIcon className="size-6" />
+          Jetzt kochen
+        </Link>
+      </div>
     </article>
   )
 }
@@ -184,9 +217,4 @@ function NutritionStat({ label, value, highlight = false }: { label: string; val
       <dd className="mt-0.5 text-lg font-extrabold tabular-nums">{value}</dd>
     </div>
   )
-}
-
-function formatTimer(seconds: number): string {
-  const minutes = Math.round(seconds / 60)
-  return minutes >= 1 ? `${minutes} Min` : `${seconds} Sek`
 }
