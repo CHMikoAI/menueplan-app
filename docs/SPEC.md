@@ -1,0 +1,106 @@
+# Produktspezifikation
+
+Referenz für alle Meilensteine. Ursprung: Anhang A des Auftrags «Menüplan-App, erste Version». Abschnitt «Ergänzungen aus der Umsetzung» am Ende hält Entscheide fest, die während der Umsetzung getroffen wurden.
+
+## Datenmodell
+
+Alle User-Daten hängen an `auth.uid()`. Rezepte und Zutaten können alle eingeloggten User lesen. Schreiben dürfen nur Admins (`profiles.is_admin`) bzw. Seed und Import mit Service-Key.
+
+| Tabelle | Kernfelder |
+|---|---|
+| profiles | id (= auth.users.id), display_name, is_admin |
+| user_settings | user_id, default_portions, shopping_day, cooking_days[], short_days[], excluded_tags[] |
+| user_reference_amounts | user_id, side_type, grams_per_portion |
+| user_pantry | user_id, ingredient_id |
+| ingredients | id, name, category, default_unit, grams_per_piece, kcal/protein/carbs/fat/fiber pro 100 g, nutrition_source (`schaetzung` \| `blv`), is_pantry_default |
+| recipes | id, title, description, image_url, base_portions, active_minutes, total_minutes, freshness (`frisch` \| `robust`), protein_source, cuisine, tags[] |
+| recipe_ingredients | recipe_id, ingredient_id, amount, unit, side_type, note |
+| recipe_steps | recipe_id, position, title, content, timer_seconds |
+| weekly_suggestions | week_start (Montag), recipe_id, position |
+| meal_plans | id, user_id, week_start |
+| meal_plan_items | id, plan_id, recipe_id, day, portions |
+| shopping_checks | plan_id, item_key, checked_at |
+| manual_items | id, plan_id, label, category, checked |
+| ratings | user_id, recipe_id, rating (`nie_wieder` \| `gut` \| `favorit`), cooked_at |
+| recipe_notes | user_id, recipe_id, note |
+
+RLS: Die User-Tabellen nutzen `user_id = auth.uid()` für alle Operationen. Tabellen, die am Plan hängen, prüfen den Besitz über `meal_plans.user_id`.
+
+Wertebereiche:
+- category (in dieser Reihenfolge angezeigt): gemuese_fruechte, fleisch_fisch, milch_eier, brot_backwaren, vorrat_trocken, tiefkuehl, sonstiges
+- side_type: reis, pasta, quinoa, kartoffeln, couscous
+- protein_source: fisch, gefluegel, rind, schwein, huelsenfruechte, eier_milch
+
+## Logik
+
+**Automatische Zuteilung**
+- Eingaben: gewählte Rezepte, Kochtage, Einkaufstag, Tage mit wenig Zeit
+- Regel 1 (hart): `frisch`-Rezepte spätestens 2 Tage nach dem Einkaufstag (Konstante `FRESH_MAX_DAYS_AFTER_SHOPPING = 2`; ursprünglich 1, angepasst in M1, siehe Ergänzungen)
+- Regel 2 (weich): die Rezepte mit der kürzesten aktiven Kochzeit auf Tage mit wenig Zeit
+- Regel 3 (weich): gleiche Proteinquelle nicht an zwei aufeinanderfolgenden Kochtagen
+- Umsetzung: alle Permutationen durchrechnen (max. 7 Rezepte), Regel 1 als Filter, Regel 2 und 3 als Score, die beste Variante nehmen. Lässt sich Regel 1 nicht erfüllen: den bestmöglichen Plan nehmen und einen Hinweis anzeigen (z.B. «Lachs einfrieren oder später kaufen»).
+- Mehr Rezepte als Kochtage: Hinweis anzeigen und die Auswahl reduzieren lassen
+
+**Mengen und Nährwerte**
+- Die Standard-Portionen kommen aus den Einstellungen und sind pro Gericht im Plan änderbar.
+- Zutaten mit side_type: Menge = Referenzwert des Users × Portionen. Ohne Referenzwert gilt der Rezeptwert, skaliert.
+- Alle übrigen Zutaten: amount × portions / base_portions. Gerundet wird g auf 5 g, Stück ganzzahlig nach oben.
+- Nährwerte pro Portion werden aus den skalierten Mengen berechnet, Stück über grams_per_piece. Anzeige mit «ca.», Protein auf 1 g gerundet, kcal auf 10.
+
+**Einkaufsliste**
+- Sie wird aus dem aktuellen Plan berechnet und nicht als Kopie gespeichert. Gespeichert werden nur der Abhak-Status und manuelle Artikel.
+- Zusammenführen nach ingredient_id und Einheit. g/kg und ml/l werden umgerechnet, unvereinbare Einheiten bleiben getrennt.
+- item_key = `${ingredient_id}:${unit}`
+- Zutaten aus dem Vorrat des Users erscheinen eingeklappt unter «Vorrat checken».
+- Antippen einer Zeile zeigt, aus welchen Rezepten sie stammt.
+
+**Bewertung** (Meilenstein 3): nie wieder / gut / Favorit. Setzt cooked_at und ersetzt damit sowohl einen Favoriten-Knopf als auch «als gekocht markieren».
+
+## Seed-Rezepte (je 2 Basisportionen)
+
+| Rezept | Frische | Proteinquelle | Aktiv |
+|---|---|---|---|
+| Ofenlachs mit Rosenkohl und Süsskartoffeln | frisch | fisch | 15 Min |
+| Poulet-Teriyaki-Bowl mit Reis, Brokkoli und Edamame | frisch | gefluegel | 25 Min |
+| Chili con Carne mit Kidneybohnen und Reis | frisch | rind | 20 Min |
+| Rote-Linsen-Dal mit Spinat und Skyr | robust | huelsenfruechte | 15 Min |
+| Shakshuka mit Kichererbsen und Feta | robust | eier_milch | 20 Min |
+| Vollkornpasta mit Crevetten (TK), Zucchetti und Cherrytomaten | robust | fisch | 20 Min |
+
+Ziel: mind. ca. 30 g Protein pro Portion, alle Zutaten bei Coop oder Migros erhältlich. Die Nährwerte sind vorerst Schätzungen (`nutrition_source = 'schaetzung'`).
+
+## Spätere Meilensteine
+
+- **M3 Kochen:** Kochmodus (Vollbild, ein Schritt pro Ansicht, vorbelegte und verstellbare Timer, mehrere parallel, Timer über den Endzeitpunkt berechnet, Bildschirm bleibt an via Screen Wake Lock, Vorschau auf den nächsten Schritt), Bewertung am Ende, Notizen pro Rezept
+- **M4 Komfort:** Einstellungs-UI (Portionen, Referenzwerte, Einkaufstag, Kochtage, Tage mit wenig Zeit, Vorrat, Ausschlüsse), Rezeptbuch mit Tab «Favoriten», Filter, Drag & Drop zwischen Tagen mit Hinweis, wenn die Haltbarkeitsregel verletzt wird
+- **M5 Betrieb:** PWA mit Offline-Einkaufsliste (Abhaken offline in eine Warteschlange, Sync bei Verbindung), Import der Schweizer Nährwertdatenbank des BLV (Quellenhinweis in der App ist Pflicht), Import-Skript für die Sonntagsrezepte (JSON → Supabase)
+- **Später:** Logins für Freunde (Registrierung öffnen), geteilte Einkaufsliste, Rezept-Import, Bewertungen automatisch in die Vorschläge einbeziehen
+
+## Ergänzungen aus der Umsetzung
+
+Entscheide aus M1/M2, mit Mirko abgestimmt.
+
+**Woche und Tage**
+- Eine Woche beginnt am Montag (`week_start`). Ab Sonntag plant die App die kommende Woche, weil die Rezepte sonntags erscheinen.
+- Gibt es für die Planungswoche noch keine Vorschläge, zeigt die App die neusten vorhandenen (bis der Sonntags-Import in M5 steht).
+- Wochentage sind ISO-Nummern 1 (Montag) bis 7 (Sonntag), in `shopping_day`, `cooking_days`, `short_days` und `meal_plan_items.day`.
+- «Tage nach dem Einkauf» wird im Wochenkreis gezählt: (Kochtag − Einkaufstag + 7) mod 7.
+- Die für eine Woche angepassten Kochtage und Tage mit wenig Zeit werden nicht separat gespeichert. Die Kochtage ergeben sich aus den Plan-Einträgen.
+
+**Zuteilung**
+- `FRESH_MAX_DAYS_AFTER_SHOPPING = 2`: Mit Einkauf Mo und Kochtagen Mo/Mi/Fr wäre mit 1 nur der Montag für `frisch` zulässig, die Warnung käme fast jede Woche. Poulet und Fisch halten 2 Tage im Kühlschrank, Hackfleisch ist grenzwertig.
+- Kosten pro Variante, lexikografisch verglichen: (1) Summe der Tage über dem Frische-Limit, (2) Score aus Regel 2 und 3, (3) frische Rezepte möglichst früh, (4) frühe Kochtage zuerst füllen.
+- Score: Regel 2 = Summe der aktiven Minuten auf Tagen mit wenig Zeit (ein leerer Tag mit wenig Zeit kostet 0). Regel 3 = 30 Punkte pro Paar aufeinanderfolgender belegter Kochtage mit gleicher Proteinquelle.
+- Weniger Rezepte als Kochtage: Die übrigen Tage bleiben leer.
+
+**Mengen und Einheiten**
+- Einheiten: g, kg, ml, l, stk, el, tl, prise. Intern wird kg in g und l in ml umgerechnet.
+- Rundung: g und ml auf 5 (mindestens 5), EL und TL auf 0.5 (mindestens 0.5), Stück und Prise ganzzahlig nach oben.
+- Nährwerte: 1 ml ≈ 1 g, 1 EL ≈ 15 g, 1 TL ≈ 5 g, 1 Prise ≈ 0.5 g. Stück über `grams_per_piece`.
+- Referenzwerte (side_type) sind Gramm pro Portion. Die Menge wird in g ausgegeben.
+
+**Datenbank**
+- Zusätzlich zu den Kernfeldern: `created_at`/`updated_at`, `recipe_ingredients.position` für die Reihenfolge, Unique-Constraints (ein Plan pro User und Woche, eine Position pro Schritt).
+- Neue User erhalten per Trigger `profiles`, `user_settings` (2 Portionen, Einkauf Mo, Kochtage Mo/Mi/Fr) und den Standard-Vorrat (`is_pantry_default`).
+- `profiles.is_admin` kann ein User nicht selbst ändern.
+- Der Plan wird über die Funktion `save_meal_plan` atomar gespeichert (Plan anlegen bzw. Einträge ersetzen).

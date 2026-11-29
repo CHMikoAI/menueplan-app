@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+Web app that answers "Was koche ich diese Woche?": weekly recipe suggestions, automatic
+allocation to cooking days, a computed shopping list and (later) a cooking mode.
+
+**Product spec and all decisions: [`docs/SPEC.md`](docs/SPEC.md).** Read it before changing
+domain logic. Milestones M1–M5 are listed there; do not build ahead of the current milestone.
+
+## Stack
+
+- Vite + React 19 + TypeScript (strict, `noUncheckedIndexedAccess`)
+- Tailwind CSS v4 (CSS-first config in `src/index.css`, no `tailwind.config.js`)
+- React Router (`react-router`, data router in `src/router.tsx`)
+- TanStack Query for all data access (`src/data/`)
+- Supabase (`@supabase/supabase-js`): Postgres, Auth (magic link), Row Level Security
+- Vitest (unit tests for pure logic), ESLint (flat config, typescript-eslint)
+- TypeScript is pinned to 6.0.x because typescript-eslint does not support TS 7 yet.
+
+## Commands
+
+```bash
+npm run dev        # dev server on http://localhost:5173 (port is fixed, it is the auth redirect URL)
+npm run build      # type check (tsc -b) + production build
+npm run lint       # eslint
+npm test           # vitest run (watch mode: npm run test:watch)
+npm run typecheck  # tsc -b only
+```
+
+Supabase (project ref `hpmjfbpxtllzrdkakaiw`, region Zurich). The CLI runs via `npx supabase`
+and needs `npx supabase login` once.
+
+```bash
+npx supabase link --project-ref hpmjfbpxtllzrdkakaiw   # once per machine
+npx supabase migration new <snake_case_name>            # new file in supabase/migrations/
+npx supabase db push                                    # apply pending migrations to the linked project
+npx supabase gen types typescript --project-id hpmjfbpxtllzrdkakaiw > src/types/database.ts
+psql "$SUPABASE_DB_URL" -f supabase/seed.sql            # (re)run the idempotent seed
+```
+
+With the Supabase MCP instead of the CLI: `apply_migration`, then rename the local file to the
+version returned by `list_migrations`, so local files and remote history stay in sync.
+Types via `generate_typescript_types`. Seed via `execute_sql` with the content of `supabase/seed.sql`.
+
+## Layout
+
+```
+src/
+  lib/         pure, framework-free logic + *.test.ts (allocation, scaling, nutrition, shopping list, week)
+  data/        Supabase client, TanStack Query hooks (one file per area)
+  auth/        session context, magic link
+  components/  shared UI (AppShell, TabBar, ui.tsx primitives, icons)
+  pages/       one component per route
+  types/       database.ts is generated, never edit by hand
+  config.ts    APP_NAME (also injected into index.html via vite.config.ts)
+supabase/
+  migrations/  the only way to change the schema
+  seed.sql     ingredients, recipes, weekly suggestions (idempotent, fixed UUIDs)
+  config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173)
+docs/SPEC.md   product spec
+```
+
+## Conventions
+
+- Code, identifiers and commits in English. All UI text in Swiss German: never «ß», always «ss»;
+  metric units only; decimal point (`2.5 dl`).
+- Conventional Commits, small and focused (`feat: …`, `fix: …`, `test: …`, `chore: …`, `docs: …`).
+- Pure domain logic goes to `src/lib/` as testable functions with Vitest tests. Components stay thin.
+- Database changes only through migration files in `supabase/migrations/`, never by hand in the dashboard.
+  Every new table gets RLS enabled and policies in the same migration. Run the Supabase security
+  advisors after schema changes.
+- Weekdays are ISO numbers 1 (Monday) … 7 (Sunday) everywhere.
+- The shopping list is always computed from the plan. Only check states (`shopping_checks`,
+  `item_key = ingredient_id:unit`) and manual items are stored.
+- Colors: use the semantic tokens (`bg-surface`, `bg-card`, `text-ink`, `text-ink-muted`, `bg-primary`,
+  `bg-accent`, `text-alert`, …), not the raw palette, so a dark theme can redefine them in one place.
+  `lime` (accent) always carries `forest` text. `tomato` (alert) never for small text on cream.
+- Touch targets at least 44 px (`min-h-11`/`min-h-12`). Mobile first (iPhone portrait), must work on laptop.
+- No new libraries without a clear reason; ask first.
+- Secrets: `.env.local` is git-ignored. The frontend only ever gets the publishable/anon key,
+  never the service role key.
