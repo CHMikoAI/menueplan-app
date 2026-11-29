@@ -1,4 +1,4 @@
-import type { Category, ProteinSource, SideType, Unit, Weekday } from './types'
+import type { Category, Freshness, ProteinSource, SideType, Unit, Weekday } from './types'
 
 /** Rule 1 (hard): `frisch` recipes at most this many days after the shopping day. See docs/SPEC.md. */
 export const FRESH_MAX_DAYS_AFTER_SHOPPING = 2
@@ -31,6 +31,11 @@ export const PROTEIN_SOURCE_LABELS: Record<ProteinSource, string> = {
   schwein: 'Schwein',
   huelsenfruechte: 'Hülsenfrüchte',
   eier_milch: 'Eier & Milch',
+}
+
+export const FRESHNESS_LABELS: Record<Freshness, string> = {
+  frisch: 'Frisch',
+  robust: 'Gut haltbar',
 }
 
 export const SIDE_TYPE_LABELS: Record<SideType, string> = {
