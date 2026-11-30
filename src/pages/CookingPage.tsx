@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../components/icon
 import { NoteEditor } from '../components/NoteEditor'
 import { RatingPicker } from '../components/RatingPicker'
 import { PortionStepper, RecipeTile, ScaledIngredientList } from '../components/recipe'
+import { StepIcon } from '../components/step'
 import { Button, Card, ErrorState, LoadingState, Notice } from '../components/ui'
 import { IngredientsSheet } from '../cooking/IngredientsSheet'
 import { TimerCard } from '../cooking/TimerCard'
@@ -13,9 +14,10 @@ import { useWakeLock } from '../cooking/useWakeLock'
 import { useRecipeNotes } from '../data/notes'
 import { MAX_PORTIONS, MIN_PORTIONS } from '../data/plans'
 import { useRateRecipe, useRatings } from '../data/ratings'
-import { useRecipeMap, type Recipe } from '../data/recipes'
+import { useRecipeMap, type Recipe, type RecipeLine } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
-import { scaleLines } from '../lib/scaling'
+import { ratingOption, STEP_ACTION_LABELS } from '../lib/constants'
+import { scaleLines, scaleStepLines, type ScaledLine } from '../lib/scaling'
 import { formatDuration } from '../lib/timers'
 
 function parsePortions(value: string | null): number | null {
@@ -204,6 +206,14 @@ function CookingView({
           <StepView
             recipe={recipe}
             index={view}
+            lines={scaleStepLines(
+              recipe.steps[view - 1]?.ingredients ?? [],
+              recipe.lines,
+              session.portions,
+              recipe.base_portions,
+              references,
+            )}
+            pantryIds={pantryIds}
             timer={session.timers.find((t) => t.stepIndex === view)}
             now={session.now}
             actions={{
@@ -318,12 +328,16 @@ function Overview({
 function StepView({
   recipe,
   index,
+  lines,
+  pantryIds,
   timer,
   now,
   actions,
 }: {
   recipe: Recipe
   index: number
+  lines: ScaledLine<RecipeLine>[]
+  pantryIds: ReadonlySet<string>
   timer: Parameters<typeof TimerCard>[0]['timer'] | undefined
   now: number
   actions: Omit<Parameters<typeof TimerCard>[0], 'timer' | 'now'>
@@ -334,26 +348,53 @@ function StepView({
 
   return (
     <article className="flex flex-col gap-6">
-      <div>
-        <p className="text-sm font-bold tracking-wide text-ink-muted uppercase">Schritt {index}</p>
-        {step.title && <h1 className="mt-1 text-3xl leading-tight font-extrabold tracking-tight">{step.title}</h1>}
-        <p className="mt-4 text-xl leading-relaxed">{step.content}</p>
+      <div className="flex items-center gap-4">
+        <StepIcon action={step.action} number={index} size="lg" />
+        <div className="min-w-0">
+          <p className="text-sm font-bold tracking-wide text-ink-muted uppercase">
+            Schritt {index}
+            {step.action && ` · ${STEP_ACTION_LABELS[step.action]}`}
+          </p>
+          <h1 className="mt-0.5 text-3xl leading-tight font-extrabold tracking-tight">
+            {step.title ?? `Schritt ${index}`}
+          </h1>
+        </div>
       </div>
+
+      <p className="text-xl leading-relaxed">{step.content}</p>
+
+      {lines.length > 0 && (
+        <section aria-labelledby={`step-${index}-ingredients`}>
+          <h2
+            id={`step-${index}-ingredients`}
+            className="mb-2 px-1 text-sm font-bold tracking-wide text-ink-muted uppercase"
+          >
+            Dafür brauchst du
+          </h2>
+          <ScaledIngredientList lines={lines} pantryIds={pantryIds} />
+        </section>
+      )}
 
       {timer && <TimerCard timer={timer} now={now} {...actions} />}
 
-      <div className="rounded-3xl border border-dashed border-ink/20 p-4">
-        <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">Als Nächstes</p>
+      <div className="flex items-center gap-4 rounded-3xl border border-dashed border-ink/20 p-4">
         {next ? (
           <>
-            <p className="mt-1 font-bold">{next.title ?? `Schritt ${index + 1}`}</p>
-            <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{next.content}</p>
-            {next.timer_seconds && (
-              <p className="mt-1 text-sm font-semibold text-ink-muted">Timer {formatDuration(next.timer_seconds * 1000)}</p>
-            )}
+            <StepIcon action={next.action} number={index + 1} />
+            <div className="min-w-0">
+              <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">Als Nächstes</p>
+              <p className="mt-0.5 font-bold">{next.title ?? `Schritt ${index + 1}`}</p>
+              <p className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{next.content}</p>
+              {next.timer_seconds && (
+                <p className="mt-1 text-sm font-semibold text-ink-muted">Timer {formatDuration(next.timer_seconds * 1000)}</p>
+              )}
+            </div>
           </>
         ) : (
-          <p className="mt-1 font-bold">Fertig, dann kurz bewerten</p>
+          <div>
+            <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">Als Nächstes</p>
+            <p className="mt-0.5 font-bold">Fertig, dann kurz bewerten</p>
+          </div>
         )}
       </div>
     </article>
@@ -387,9 +428,12 @@ function FinishView({
       </div>
 
       <section aria-labelledby="rating-title" className="flex flex-col gap-3">
-        <h2 id="rating-title" className="text-xl font-extrabold">
-          Wie war’s?
-        </h2>
+        <div>
+          <h2 id="rating-title" className="text-xl font-extrabold">
+            Und, wie war’s?
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">Wie oft soll das wieder auf den Tisch?</p>
+        </div>
         <RatingPicker
           value={ratedNow ? current : null}
           disabled={rate.isPending}
@@ -401,8 +445,8 @@ function FinishView({
         <p className="min-h-5 text-sm text-ink-muted" aria-live="polite">
           {rate.isError
             ? 'Bewertung nicht gespeichert, versuche es nochmals.'
-            : ratedNow && rate.isSuccess
-              ? 'Gespeichert und als gekocht markiert.'
+            : ratedNow && current && rate.isSuccess
+              ? ratingOption(current).saved
               : 'Deine Bewertung markiert das Rezept auch als gekocht.'}
         </p>
       </section>

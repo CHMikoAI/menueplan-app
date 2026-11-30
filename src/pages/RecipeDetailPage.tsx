@@ -4,15 +4,16 @@ import { ChevronLeftIcon, ClockIcon, PotIcon } from '../components/icons'
 import { NoteEditor } from '../components/NoteEditor'
 import { RatingPicker } from '../components/RatingPicker'
 import { Chip, PortionStepper, RecipeTile, ScaledIngredientList } from '../components/recipe'
+import { StepIcon, StepIngredientChips } from '../components/step'
 import { Card, ErrorState, LoadingState, PageHeader } from '../components/ui'
 import { useRecipeNotes } from '../data/notes'
 import { MAX_PORTIONS, MIN_PORTIONS } from '../data/plans'
 import { useRateRecipe, useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
-import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS } from '../lib/constants'
+import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS, ratingOption } from '../lib/constants'
 import { nutritionPerPortion, roundNutrition } from '../lib/nutrition'
-import { scaleLines } from '../lib/scaling'
+import { scaleLines, scaleStepLines } from '../lib/scaling'
 import { formatDuration } from '../lib/timers'
 import { formatDate } from '../lib/week'
 
@@ -154,41 +155,50 @@ function RecipeDetail({
         <h2 id="steps" className="text-xl font-extrabold">
           Zubereitung
         </h2>
-        <ol className="mt-4 flex flex-col gap-4">
-          {recipe.steps.map((step, index) => (
-            <li key={step.id} className="flex gap-4">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-extrabold text-on-accent">
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1 pt-1">
-                {step.title && <h3 className="font-bold">{step.title}</h3>}
-                <p className="mt-1 leading-relaxed">{step.content}</p>
-                {step.timer_seconds && (
-                  <p className="mt-2">
-                    <Chip>
-                      <ClockIcon className="size-3.5" />
-                      {formatDuration(step.timer_seconds * 1000)}
-                    </Chip>
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
+        <ol className="mt-4 flex flex-col gap-3">
+          {recipe.steps.map((step, index) => {
+            const stepLines = scaleStepLines(step.ingredients, recipe.lines, portions, recipe.base_portions, references)
+            return (
+              <li key={step.id} className="flex gap-4 rounded-3xl bg-card p-4 ring-1 ring-line">
+                <StepIcon action={step.action} number={index + 1} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="leading-snug font-bold">{step.title ?? `Schritt ${index + 1}`}</h3>
+                  <p className="mt-1 leading-relaxed">{step.content}</p>
+                  {stepLines.length > 0 && (
+                    <div className="mt-3">
+                      <StepIngredientChips lines={stepLines} />
+                    </div>
+                  )}
+                  {step.timer_seconds && (
+                    <p className="mt-3">
+                      <Chip>
+                        <ClockIcon className="size-3.5" />
+                        {formatDuration(step.timer_seconds * 1000)}
+                      </Chip>
+                    </p>
+                  )}
+                </div>
+              </li>
+            )
+          })}
         </ol>
       </section>
 
       <section className="mt-10 flex flex-col gap-3" aria-labelledby="rating">
-        <h2 id="rating" className="text-xl font-extrabold">
-          Deine Bewertung
-        </h2>
+        <div>
+          <h2 id="rating" className="text-xl font-extrabold">
+            Wie oft darf’s das geben?
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">Deine Bewertung steuert, was wieder auf den Tisch kommt.</p>
+        </div>
         <RatingPicker
           value={rating?.rating ?? null}
           disabled={rate.isPending}
           onChange={(value) => rate.mutate({ recipeId: recipe.id, rating: value })}
         />
-        <p className="text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted" aria-live="polite">
           {rating
-            ? `Zuletzt gekocht am ${formatDate(new Date(rating.cooked_at))}.`
+            ? `${ratingOption(rating.rating).saved} Zuletzt gekocht am ${formatDate(new Date(rating.cooked_at))}.`
             : 'Noch nicht gekocht. Eine Bewertung markiert das Rezept als gekocht.'}
         </p>
       </section>

@@ -147,3 +147,86 @@ export function PotIcon(props: IconProps) {
     </Svg>
   )
 }
+
+/* Step action icons (same stroke style as the UI icons). */
+
+export function OvenIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="3.5" width="18" height="17" rx="3" />
+      <path d="M3 8.5h18M7 6h.01M10 6h.01" />
+      <rect x="6.5" y="11.5" width="11" height="6" rx="1.5" />
+    </Svg>
+  )
+}
+
+export function KnifeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M18.4 3.6 8 14l3 3L21.4 6.6a2.1 2.1 0 0 0-3-3Z" />
+      <path d="m8 14-5 5h8v-2" />
+    </Svg>
+  )
+}
+
+export function PanIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 12h14v1a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-1Z" />
+      <path d="M16.5 13h5M7 3.5c-.9 1.1.9 2.3 0 3.8M11.5 3.5c-.9 1.1.9 2.3 0 3.8" />
+    </Svg>
+  )
+}
+
+export function WhiskIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 12h18c0 4.4-4 8-9 8s-9-3.6-9-8Z" />
+      <path d="M13 12 19 3.5M10.5 12 15 5" />
+    </Svg>
+  )
+}
+
+export function ShakerIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M8 10h8l-1 10H9L8 10Z" />
+      <path d="M8.5 10 9.5 6h5l1 4M10.5 2.5h.01M13.5 2.5h.01M12 4h.01" />
+    </Svg>
+  )
+}
+
+export function SnowflakeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6" />
+      <path d="M9.5 4 12 5.5 14.5 4M9.5 20 12 18.5l2.5 1.5" />
+    </Svg>
+  )
+}
+
+export function ClocheIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 18h19M4.5 18a7.5 7.5 0 0 1 15 0M12 10.5V8M10 8h4" />
+    </Svg>
+  )
+}
+
+export function ChefHatIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M7 14.5V20h10v-5.5" />
+      <path d="M7 14.5a4 4 0 0 1-.8-7.9A5 5 0 0 1 12 3a5 5 0 0 1 5.8 3.6A4 4 0 0 1 17 14.5H7ZM7 17h10" />
+    </Svg>
+  )
+}
+
+export function PersonIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
+    </Svg>
+  )
+}

@@ -11,6 +11,21 @@
   --color-cream: #fff6e8;
 
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Short «pop» for confirmations, e.g. after rating a dish. */
+  --animate-pop: pop 320ms ease-out;
+
+  @keyframes pop {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.18);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
 }
 
 /* Semantic tokens: light theme (the only theme for now). */
@@ -61,5 +76,14 @@
   :focus-visible {
     outline: 3px solid var(--color-lime);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
   }
 }
