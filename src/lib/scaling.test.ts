@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scaleLine, scaleLines } from './scaling'
+import { scaleLine, scaleLines, scaleLineShare, scaleStepLines } from './scaling'
 import { formatQuantity, roundAmount } from './units'
 
 describe('scaleLine', () => {
@@ -53,6 +53,45 @@ describe('scaleLine', () => {
   it('keeps the line data next to the scaled quantity', () => {
     const [scaled] = scaleLines([{ amount: 2, unit: 'stk', side_type: null, name: 'Zwiebeln' }], 4, 2)
     expect(scaled).toEqual({ amount: 2, unit: 'stk', side_type: null, name: 'Zwiebeln', scaled: { amount: 4, unit: 'stk' } })
+  })
+})
+
+describe('step amounts', () => {
+  const oil = { id: 'oil', position: 6, amount: 2, unit: 'el' as const, side_type: null }
+  const salt = { id: 'salt', position: 8, amount: 2, unit: 'prise' as const, side_type: null }
+  const potatoes = { id: 'pot', position: 2, amount: 400, unit: 'g' as const, side_type: 'kartoffeln' as const }
+
+  it('scales the share of a line used in one step', () => {
+    expect(scaleLineShare(oil, 0.75, 2, 2)).toEqual({ amount: 1.5, unit: 'el' })
+    expect(scaleLineShare(oil, 0.25, 2, 2)).toEqual({ amount: 0.5, unit: 'el' })
+    expect(scaleLineShare(salt, 0.5, 2, 2)).toEqual({ amount: 1, unit: 'prise' })
+    // rounds after applying the share: 3 EL × 0.75 = 2.25 -> 2.5
+    expect(scaleLineShare(oil, 0.75, 3, 2)).toEqual({ amount: 2.5, unit: 'el' })
+  })
+
+  it('uses reference amounts for shares of side dishes', () => {
+    expect(scaleLineShare(potatoes, 1, 3, 2, { kartoffeln: 250 })).toEqual({ amount: 750, unit: 'g' })
+    expect(scaleLineShare(potatoes, 0.5, 2, 2)).toEqual({ amount: 200, unit: 'g' })
+  })
+
+  it('returns the lines of a step in recipe order and skips unknown lines', () => {
+    const lines = [oil, salt, potatoes]
+    const step = scaleStepLines(
+      [
+        { recipe_ingredient_id: 'salt', share: 0.5 },
+        { recipe_ingredient_id: 'oil', share: 0.75 },
+        { recipe_ingredient_id: 'missing', share: 1 },
+        { recipe_ingredient_id: 'pot', share: 1 },
+      ],
+      lines,
+      2,
+      2,
+    )
+    expect(step.map((l) => [l.id, l.scaled.amount])).toEqual([
+      ['pot', 400],
+      ['oil', 1.5],
+      ['salt', 1],
+    ])
   })
 })
 
