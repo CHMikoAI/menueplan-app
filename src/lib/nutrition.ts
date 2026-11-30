@@ -1,5 +1,5 @@
 import { scaleLines, type ReferenceAmounts, type ScalableLine } from './scaling'
-import type { BaseUnit, Quantity } from './units'
+import { formatNumber, type BaseUnit, type Quantity } from './units'
 
 /** Approximate grams per unit (docs/SPEC.md). Pieces use the ingredient's grams_per_piece. */
 const GRAMS_PER_UNIT: Record<Exclude<BaseUnit, 'stk'>, number> = {
@@ -10,27 +10,63 @@ const GRAMS_PER_UNIT: Record<Exclude<BaseUnit, 'stk'>, number> = {
   prise: 0.5,
 }
 
+/** Values per 100 g, as stored on public.ingredients (Swiss nutrition table). */
 export type NutritionFacts = {
   grams_per_piece: number | null
   kcal_per_100g: number
+  kj_per_100g: number
   protein_per_100g: number
   carbs_per_100g: number
+  sugar_per_100g: number
   fat_per_100g: number
+  saturated_fat_per_100g: number
   fiber_per_100g: number
+  salt_per_100g: number
+  nutrition_source?: 'blv' | 'schaetzung'
 }
 
 export type NutritionValues = {
   kcal: number
+  kj: number
   protein: number
   carbs: number
+  sugar: number
   fat: number
+  saturatedFat: number
   fiber: number
+  salt: number
 }
+
+const FIELDS: readonly [keyof NutritionValues, keyof NutritionFacts][] = [
+  ['kcal', 'kcal_per_100g'],
+  ['kj', 'kj_per_100g'],
+  ['protein', 'protein_per_100g'],
+  ['carbs', 'carbs_per_100g'],
+  ['sugar', 'sugar_per_100g'],
+  ['fat', 'fat_per_100g'],
+  ['saturatedFat', 'saturated_fat_per_100g'],
+  ['fiber', 'fiber_per_100g'],
+  ['salt', 'salt_per_100g'],
+]
+
+const emptyValues = (): NutritionValues => ({
+  kcal: 0,
+  kj: 0,
+  protein: 0,
+  carbs: 0,
+  sugar: 0,
+  fat: 0,
+  saturatedFat: 0,
+  fiber: 0,
+  salt: 0,
+})
 
 export type NutritionResult = {
   perPortion: NutritionValues
   /** True if a line could not be converted to grams (piece without grams_per_piece). */
   incomplete: boolean
+  /** How many ingredient lines use values from the Swiss Food Composition Database vs. estimates. */
+  sources: { blv: number; estimated: number }
 }
 
 export function toGrams({ amount, unit }: Quantity, gramsPerPiece: number | null): number | null {
@@ -43,45 +79,58 @@ export function nutritionPerPortion(
   lines: readonly { scaled: Quantity; ingredient: NutritionFacts }[],
   portions: number,
 ): NutritionResult {
-  const total: NutritionValues = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }
+  const total = emptyValues()
+  const sources = { blv: 0, estimated: 0 }
   let incomplete = false
 
   for (const { scaled, ingredient } of lines) {
+    if (ingredient.nutrition_source === 'blv') sources.blv++
+    else sources.estimated++
+
     const grams = toGrams(scaled, ingredient.grams_per_piece)
     if (grams === null) {
       incomplete = true
       continue
     }
     const factor = grams / 100
-    total.kcal += ingredient.kcal_per_100g * factor
-    total.protein += ingredient.protein_per_100g * factor
-    total.carbs += ingredient.carbs_per_100g * factor
-    total.fat += ingredient.fat_per_100g * factor
-    total.fiber += ingredient.fiber_per_100g * factor
+    for (const [key, column] of FIELDS) total[key] += (ingredient[column] as number) * factor
   }
 
   const divisor = portions > 0 ? portions : 1
-  return {
-    perPortion: {
-      kcal: total.kcal / divisor,
-      protein: total.protein / divisor,
-      carbs: total.carbs / divisor,
-      fat: total.fat / divisor,
-      fiber: total.fiber / divisor,
-    },
-    incomplete,
-  }
+  const perPortion = emptyValues()
+  for (const [key] of FIELDS) perPortion[key] = total[key] / divisor
+  return { perPortion, incomplete, sources }
 }
 
-/** Display rounding: kcal to 10, grams to 1. */
+/** Gram values like on a nutrition label: whole grams from 10 g, one decimal below. */
+function roundGrams(value: number): number {
+  return value >= 10 ? Math.round(value) : Math.round(value * 10) / 10
+}
+
+/** Display rounding: energy to 10, grams like on a nutrition label, salt to 0.1 g. */
 export function roundNutrition(values: NutritionValues): NutritionValues {
   return {
     kcal: Math.round(values.kcal / 10) * 10,
-    protein: Math.round(values.protein),
-    carbs: Math.round(values.carbs),
-    fat: Math.round(values.fat),
-    fiber: Math.round(values.fiber),
+    kj: Math.round(values.kj / 10) * 10,
+    protein: roundGrams(values.protein),
+    carbs: roundGrams(values.carbs),
+    sugar: roundGrams(values.sugar),
+    fat: roundGrams(values.fat),
+    saturatedFat: roundGrams(values.saturatedFat),
+    fiber: roundGrams(values.fiber),
+    salt: Math.round(values.salt * 10) / 10,
   }
+}
+
+/** Share of the energy that comes from protein (4 kcal per g), in percent. */
+export function proteinEnergyShare(values: Pick<NutritionValues, 'protein' | 'kcal'>): number {
+  if (values.kcal <= 0) return 0
+  return Math.round(((values.protein * 4) / values.kcal) * 100)
+}
+
+/** `50 g`, `3.1 g` */
+export function formatGrams(value: number): string {
+  return `${formatNumber(value)} g`
 }
 
 /** Nutrition per portion of a recipe cooked for `portions` (amounts scaled and rounded first). */
