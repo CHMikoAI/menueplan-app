@@ -126,6 +126,22 @@ function PlanningSection({ settings }: { settings: UserSettings }) {
         />
       </Section>
 
+      <Section
+        title="Proteinbedarf pro Tag"
+        description="Faustregel: 0.8 g pro kg Körpergewicht, bei viel Sport 1.2 bis 1.6 g. Daraus rechnet die App den Anteil pro Portion."
+      >
+        <NumberStepper
+          value={settings.protein_target_g}
+          min={20}
+          max={300}
+          step={5}
+          format={(n) => `${n} g`}
+          decreaseLabel="Proteinbedarf: 5 g weniger"
+          increaseLabel="Proteinbedarf: 5 g mehr"
+          onChange={(value) => update.mutate({ protein_target_g: value })}
+        />
+      </Section>
+
       <Section title="Einkaufstag" description="Frische Zutaten plant die App kurz nach diesem Tag ein.">
         <div className="flex flex-wrap gap-2">
           {WEEKDAYS.map((day) => (
