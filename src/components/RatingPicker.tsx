@@ -40,30 +40,3 @@ export function RatingPicker({
     </div>
   )
 }
-
-/** Three emoji buttons for a quick rating, e.g. inside a day card of the week. */
-export function RatingQuick({
-  onChange,
-  disabled = false,
-}: {
-  onChange: (rating: Rating) => void
-  disabled?: boolean
-}) {
-  return (
-    <div className="flex gap-1.5" role="group" aria-label="Bewertung">
-      {RATING_OPTIONS.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-          aria-label={option.label}
-          title={option.label}
-          className="flex size-11 items-center justify-center rounded-full bg-card text-xl ring-1 ring-line transition hover:bg-accent active:scale-90 disabled:opacity-50"
-        >
-          <span aria-hidden="true">{option.emoji}</span>
-        </button>
-      ))}
-    </div>
-  )
-}

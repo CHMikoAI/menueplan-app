@@ -1,13 +1,22 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { BasketIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PotIcon } from '../components/icons'
-import { RatingQuick } from '../components/RatingPicker'
-import { PortionStepper, RecipeCardBody } from '../components/recipe'
-import { Button, Card, ErrorState, LoadingState, Notice, PageHeader } from '../components/ui'
-import { MAX_PORTIONS, MIN_PORTIONS, useMealPlan, useUpdatePortions, type MealPlan, type PlanItem } from '../data/plans'
-import { useRateRecipe, useRatings, type RatingEntry } from '../data/ratings'
+import { BasketIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, PotIcon } from '../components/icons'
+import { PortionStepper, RecipeRow } from '../components/recipe'
+import { Button, Card, ErrorState, LoadingState, Notice, PageHeader, Sheet } from '../components/ui'
+import {
+  MAX_PORTIONS,
+  MIN_PORTIONS,
+  PENDING_PREFIX,
+  useAddPlanItem,
+  useMealPlan,
+  useUpdatePortions,
+  type MealPlan,
+  type PlanItem,
+} from '../data/plans'
+import { useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { useReferenceAmounts, useUserSettings, type ReferenceAmounts, type UserSettings } from '../data/settings'
+import { useWeeklySuggestions } from '../data/suggestions'
 import { ratingOption, WEEKDAY_LONG, WEEKDAY_SHORT, WEEKDAYS } from '../lib/constants'
 import { recipeNutritionPerPortion, roundNutrition } from '../lib/nutrition'
 import type { IsoDate, Weekday } from '../lib/types'
@@ -27,6 +36,10 @@ function scrollToDay(day: Weekday) {
   document.getElementById(`tag-${day}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
+function proteinFor(recipe: Recipe, portions: number, references: ReferenceAmounts): number {
+  return roundNutrition(recipeNutritionPerPortion(recipe, portions, references).perPortion).protein
+}
+
 export function WeekPage() {
   const [planningWeek] = useState(() => getPlanningWeekStart())
   const [weekStart, setWeekStart] = useState(planningWeek)
@@ -38,6 +51,7 @@ export function WeekPage() {
   const settings = useUserSettings()
   const references = useReferenceAmounts()
   const ratings = useRatings()
+  const suggestions = useWeeklySuggestions(planningWeek)
 
   const header = (
     <PageHeader
@@ -101,6 +115,7 @@ export function WeekPage() {
             today={today}
             isPlanningWeek={isPlanningWeek}
             recipes={recipes.data}
+            suggestedIds={suggestions.data?.recipeIds ?? []}
             settings={settings.data}
             references={references.data}
             ratings={ratings.data}
@@ -216,6 +231,7 @@ function PlanView({
   today,
   isPlanningWeek,
   recipes,
+  suggestedIds,
   settings,
   references,
   ratings,
@@ -225,42 +241,58 @@ function PlanView({
   today: IsoDate
   isPlanningWeek: boolean
   recipes: Map<string, Recipe>
+  suggestedIds: string[]
   settings: UserSettings
   references: ReferenceAmounts
   ratings: Map<string, RatingEntry> | undefined
 }) {
   const navigate = useNavigate()
   const updatePortions = useUpdatePortions(weekStart)
+  const addItem = useAddPlanItem(weekStart)
+  const [addingDay, setAddingDay] = useState<Weekday | null>(null)
   const itemsByDay = new Map(plan.items.map((item) => [item.day, item]))
   const shoppingDate = dateOfWeekday(weekStart, settings.shopping_day)
 
   return (
     <div className="flex flex-col gap-3">
-      <ol className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-2.5">
         {WEEKDAYS.map((day) => {
           const item = itemsByDay.get(day)
           const recipe = item ? recipes.get(item.recipe_id) : undefined
           const status = dayStatus(weekStart, day, today)
+          const date = dateOfWeekday(weekStart, day)
+          if (item && recipe) {
+            const rating = ratings?.get(recipe.id)
+            return (
+              <MealDay
+                key={day}
+                day={day}
+                date={date}
+                status={status}
+                item={item}
+                recipe={recipe}
+                editable={isPlanningWeek}
+                protein={proteinFor(recipe, item.portions, references)}
+                cooked={rating ? isInWeek(rating.cooked_at, weekStart) : false}
+                rating={rating}
+                onPortionsChange={(portions) => updatePortions.mutate({ itemId: item.id, portions })}
+              />
+            )
+          }
           return (
-            <DayBox key={day} day={day} date={dateOfWeekday(weekStart, day)} status={status}>
-              {item && recipe && (
-                <MealContent
-                  item={item}
-                  recipe={recipe}
-                  status={status}
-                  weekStart={weekStart}
-                  references={references}
-                  rating={ratings?.get(recipe.id)}
-                  onPortionsChange={(portions) => updatePortions.mutate({ itemId: item.id, portions })}
-                />
-              )}
-            </DayBox>
+            <FreeDay
+              key={day}
+              day={day}
+              date={date}
+              status={status}
+              onAdd={isPlanningWeek && status !== 'past' ? () => setAddingDay(day) : undefined}
+            />
           )
         })}
       </ol>
 
-      {updatePortions.isError && (
-        <Notice tone="warning" title="Portionen nicht gespeichert">
+      {(updatePortions.isError || addItem.isError) && (
+        <Notice tone="warning" title="Nicht gespeichert">
           Prüfe deine Verbindung und versuche es nochmals.
         </Notice>
       )}
@@ -283,123 +315,241 @@ function PlanView({
             <ChevronRightIcon className="size-5" />
           </Link>
 
-          <Button variant="secondary" onClick={() => navigate('/woche/planen')}>
+          <button
+            type="button"
+            onClick={() => navigate('/woche/planen')}
+            className="mx-auto min-h-11 px-4 text-sm font-semibold text-ink-muted hover:text-ink"
+          >
             Auswahl ändern
-          </Button>
+          </button>
         </>
       )}
+
+      <AddRecipeSheet
+        day={addingDay}
+        recipes={recipes}
+        suggestedIds={suggestedIds}
+        plannedIds={new Set(plan.items.map((i) => i.recipe_id))}
+        portions={settings.default_portions}
+        references={references}
+        onClose={() => setAddingDay(null)}
+        onPick={(recipeId) => {
+          if (addingDay === null) return
+          addItem.mutate({
+            planId: plan.id,
+            item: { recipe_id: recipeId, day: addingDay, portions: settings.default_portions },
+          })
+          setAddingDay(null)
+        }}
+      />
     </div>
   )
 }
 
-/** One box per day. Days without a dish stay a slim row. */
-function DayBox({
+function DayHeader({
   day,
   date,
   status,
-  children,
+  filled,
+  trailing,
 }: {
   day: Weekday
   date: Date
   status: DayStatus
-  children?: ReactNode
+  filled: boolean
+  trailing?: ReactNode
 }) {
-  const hasMeal = Boolean(children)
+  return (
+    <header className="flex items-center gap-3">
+      <DayMark filled={filled} />
+      <h2 className={`font-extrabold ${status === 'past' ? 'text-ink-muted' : ''}`}>{WEEKDAY_LONG[day]}</h2>
+      <span className="text-sm text-ink-muted tabular-nums">{formatShortDate(date)}</span>
+      {trailing && <span className="ml-auto">{trailing}</span>}
+    </header>
+  )
+}
+
+const todayRing = (status: DayStatus) => (status === 'today' ? 'ring-2 ring-primary' : 'ring-1 ring-line')
+
+/** A day with a dish: recipe, «Kochen» and portions. Nothing else. */
+function MealDay({
+  day,
+  date,
+  status,
+  item,
+  recipe,
+  editable,
+  protein,
+  cooked,
+  rating,
+  onPortionsChange,
+}: {
+  day: Weekday
+  date: Date
+  status: DayStatus
+  item: PlanItem
+  recipe: Recipe
+  editable: boolean
+  protein: number
+  cooked: boolean
+  rating: RatingEntry | undefined
+  onPortionsChange: (portions: number) => void
+}) {
+  const pending = item.id.startsWith(PENDING_PREFIX)
   return (
     <li id={`tag-${day}`} className="scroll-mt-4">
-      <article
-        className={`rounded-3xl bg-card shadow-sm ${status === 'today' ? 'ring-2 ring-primary' : 'ring-1 ring-line'} ${
-          hasMeal ? 'p-4' : 'px-4 py-3'
-        }`}
-        aria-label={`${WEEKDAY_LONG[day]} ${formatShortDate(date)}`}
-      >
-        <header className="flex items-center gap-3">
-          <DayMark filled={hasMeal} />
-          <h2 className={`font-extrabold ${status === 'past' ? 'text-ink-muted' : ''}`}>{WEEKDAY_LONG[day]}</h2>
-          <span className="text-sm text-ink-muted tabular-nums">{formatShortDate(date)}</span>
-          <span className="ml-auto">
-            {status === 'today' ? (
-              <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">Heute</span>
-            ) : (
-              !hasMeal && <span className="text-sm text-ink-muted">Frei</span>
-            )}
-          </span>
-        </header>
-        {children}
+      <article className={`rounded-3xl bg-card p-4 shadow-sm ${todayRing(status)}`}>
+        <DayHeader day={day} date={date} status={status} filled />
+
+        <Link
+          to={`/rezepte/${recipe.id}?portionen=${item.portions}`}
+          className="mt-3 block rounded-2xl transition active:scale-[0.99]"
+        >
+          <RecipeRow recipe={recipe} protein={protein} />
+        </Link>
+
+        <div className="mt-3 flex items-center justify-between gap-3">
+          {cooked && rating ? (
+            <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent">
+              <CheckIcon className="size-4" strokeWidth={3} />
+              Gekocht
+              <span aria-hidden="true">{ratingOption(rating.rating).emoji}</span>
+              <span className="sr-only">{ratingOption(rating.rating).label}</span>
+            </span>
+          ) : (
+            <Link
+              to={`/kochen/${recipe.id}?portionen=${item.portions}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent transition active:scale-95"
+            >
+              <PotIcon className="size-5" />
+              Kochen
+            </Link>
+          )}
+          {editable && !cooked && (
+            <PortionStepper
+              compact
+              value={item.portions}
+              min={MIN_PORTIONS}
+              max={MAX_PORTIONS}
+              disabled={pending}
+              onChange={onPortionsChange}
+            />
+          )}
+        </div>
       </article>
     </li>
   )
 }
 
-function MealContent({
-  item,
-  recipe,
+/** A free day stays quiet: just the day and, if it can still be planned, a «+». */
+function FreeDay({
+  day,
+  date,
   status,
-  weekStart,
-  references,
-  rating,
-  onPortionsChange,
+  onAdd,
 }: {
-  item: PlanItem
-  recipe: Recipe
+  day: Weekday
+  date: Date
   status: DayStatus
-  weekStart: IsoDate
-  references: ReferenceAmounts
-  rating: RatingEntry | undefined
-  onPortionsChange: (portions: number) => void
+  onAdd?: () => void
 }) {
-  const rate = useRateRecipe()
-  const [justRated, setJustRated] = useState(false)
-  const protein = roundNutrition(recipeNutritionPerPortion(recipe, item.portions, references).perPortion).protein
-  // Cooked = rated during this week (a rating sets cooked_at).
-  const cooked = rating ? isInWeek(rating.cooked_at, weekStart) : false
-  const askForRating = !cooked && status !== 'future'
+  return (
+    <li id={`tag-${day}`} className="scroll-mt-4">
+      <article className={`rounded-3xl px-4 ${onAdd ? 'py-1.5' : 'py-3'} ${todayRing(status)}`}>
+        <DayHeader
+          day={day}
+          date={date}
+          status={status}
+          filled={false}
+          trailing={
+            onAdd && (
+              <button
+                type="button"
+                onClick={onAdd}
+                aria-label={`Rezept für ${WEEKDAY_LONG[day]} hinzufügen`}
+                className="flex size-11 items-center justify-center rounded-full text-ink-muted ring-1 ring-line transition hover:bg-card hover:text-ink active:scale-95"
+              >
+                <PlusIcon className="size-5" />
+              </button>
+            )
+          }
+        />
+      </article>
+    </li>
+  )
+}
+
+/** Pick a recipe for a free day: this week's suggestions first, then all other recipes. */
+function AddRecipeSheet({
+  day,
+  recipes,
+  suggestedIds,
+  plannedIds,
+  portions,
+  references,
+  onClose,
+  onPick,
+}: {
+  day: Weekday | null
+  recipes: Map<string, Recipe>
+  suggestedIds: string[]
+  plannedIds: ReadonlySet<string>
+  portions: number
+  references: ReferenceAmounts
+  onClose: () => void
+  onPick: (recipeId: string) => void
+}) {
+  const open = day !== null
+  const suggested = suggestedIds.flatMap((id) => {
+    const recipe = recipes.get(id)
+    return recipe && !plannedIds.has(id) ? [recipe] : []
+  })
+  const others = [...recipes.values()].filter((r) => !plannedIds.has(r.id) && !suggestedIds.includes(r.id))
+
+  const renderList = (list: Recipe[]) => (
+    <ul className="flex flex-col gap-2">
+      {list.map((recipe) => (
+        <li key={recipe.id}>
+          <button
+            type="button"
+            onClick={() => onPick(recipe.id)}
+            className="w-full rounded-2xl bg-card p-3 text-left ring-1 ring-line transition hover:bg-ink/5 active:scale-[0.99]"
+          >
+            <RecipeRow
+              recipe={recipe}
+              protein={proteinFor(recipe, portions, references)}
+              trailing={
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+                  <PlusIcon className="size-5" />
+                </span>
+              }
+            />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
-    <div className="mt-3">
-      <Link
-        to={`/rezepte/${recipe.id}?portionen=${item.portions}`}
-        className="block rounded-2xl transition active:scale-[0.99]"
-      >
-        <RecipeCardBody recipe={recipe} protein={protein} />
-      </Link>
-
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
-        {cooked && rating ? (
-          <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent">
-            <CheckIcon className="size-4" strokeWidth={3} />
-            Gekocht
-            <span className={justRated ? 'animate-pop' : ''} aria-hidden="true">
-              {ratingOption(rating.rating).emoji}
-            </span>
-            <span className="sr-only">{ratingOption(rating.rating).label}</span>
-          </span>
-        ) : (
-          <Link
-            to={`/kochen/${recipe.id}?portionen=${item.portions}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent transition active:scale-95"
-          >
-            <PotIcon className="size-5" />
-            Kochen
-          </Link>
-        )}
-        {!cooked && (
-          <PortionStepper compact value={item.portions} min={MIN_PORTIONS} max={MAX_PORTIONS} onChange={onPortionsChange} />
-        )}
-      </div>
-
-      {askForRating && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-surface py-1.5 pr-1.5 pl-4">
-          <span className="text-sm font-bold">Wie war’s?</span>
-          <RatingQuick
-            disabled={rate.isPending}
-            onChange={(value) => {
-              setJustRated(true)
-              rate.mutate({ recipeId: recipe.id, rating: value })
-            }}
-          />
+    <Sheet open={open} onClose={onClose} title={day ? `Rezept für ${WEEKDAY_LONG[day]}` : ''}>
+      {suggested.length === 0 && others.length === 0 ? (
+        <p className="px-1 text-ink-muted">Alle Rezepte sind diese Woche schon eingeplant.</p>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {suggested.length > 0 && (
+            <section>
+              <h3 className="mb-2 px-1 text-sm font-bold tracking-wide text-ink-muted uppercase">Diese Woche</h3>
+              {renderList(suggested)}
+            </section>
+          )}
+          {others.length > 0 && (
+            <section>
+              <h3 className="mb-2 px-1 text-sm font-bold tracking-wide text-ink-muted uppercase">Weitere Rezepte</h3>
+              {renderList(others)}
+            </section>
+          )}
         </div>
       )}
-    </div>
+    </Sheet>
   )
 }
