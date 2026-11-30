@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dailyShare,
   formatGrams,
   nutritionPerPortion,
-  proteinEnergyShare,
   roundNutrition,
+  roundPortionGrams,
   toGrams,
   type NutritionFacts,
 } from './nutrition'
@@ -57,6 +58,8 @@ describe('nutritionPerPortion', () => {
       2,
     )
     expect(result.incomplete).toBe(false)
+    // (200 g + 15 g + 100 g) / 2 portions
+    expect(result.gramsPerPortion).toBeCloseTo(157.5)
     const v = result.perPortion
     expect(v.kcal).toBeCloseTo((200 + 135) / 2)
     expect(v.kj).toBeCloseTo((840 + 555) / 2)
@@ -85,6 +88,7 @@ describe('nutritionPerPortion', () => {
     const result = nutritionPerPortion([{ scaled: { amount: 1, unit: 'stk' }, ingredient: facts({ kcal_per_100g: 50 }) }], 1)
     expect(result.incomplete).toBe(true)
     expect(result.perPortion.kcal).toBe(0)
+    expect(result.gramsPerPortion).toBe(0)
   })
 
   it('uses the scaled amounts, so per-portion values stay stable when scaling', () => {
@@ -116,9 +120,15 @@ describe('roundNutrition', () => {
 })
 
 describe('helpers', () => {
-  it('computes the protein share of the energy', () => {
-    expect(proteinEnergyShare({ protein: 50, kcal: 660 })).toBe(30)
-    expect(proteinEnergyShare({ protein: 10, kcal: 0 })).toBe(0)
+  it('computes the share of a daily target', () => {
+    expect(dailyShare(53, 80)).toBe(66)
+    expect(dailyShare(40, 100)).toBe(40)
+    expect(dailyShare(10, 0)).toBe(0)
+  })
+
+  it('rounds the portion weight to 10 g', () => {
+    expect(roundPortionGrams(523)).toBe(520)
+    expect(roundPortionGrams(157.5)).toBe(160)
   })
 
   it('formats grams with a decimal point', () => {

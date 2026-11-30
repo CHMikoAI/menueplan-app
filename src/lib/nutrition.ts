@@ -63,6 +63,8 @@ const emptyValues = (): NutritionValues => ({
 
 export type NutritionResult = {
   perPortion: NutritionValues
+  /** Weight of one portion in grams (sum of the raw ingredients). */
+  gramsPerPortion: number
   /** True if a line could not be converted to grams (piece without grams_per_piece). */
   incomplete: boolean
   /** How many ingredient lines use values from the Swiss Food Composition Database vs. estimates. */
@@ -82,6 +84,7 @@ export function nutritionPerPortion(
   const total = emptyValues()
   const sources = { blv: 0, estimated: 0 }
   let incomplete = false
+  let totalGrams = 0
 
   for (const { scaled, ingredient } of lines) {
     if (ingredient.nutrition_source === 'blv') sources.blv++
@@ -92,6 +95,7 @@ export function nutritionPerPortion(
       incomplete = true
       continue
     }
+    totalGrams += grams
     const factor = grams / 100
     for (const [key, column] of FIELDS) total[key] += (ingredient[column] as number) * factor
   }
@@ -99,7 +103,7 @@ export function nutritionPerPortion(
   const divisor = portions > 0 ? portions : 1
   const perPortion = emptyValues()
   for (const [key] of FIELDS) perPortion[key] = total[key] / divisor
-  return { perPortion, incomplete, sources }
+  return { perPortion, gramsPerPortion: totalGrams / divisor, incomplete, sources }
 }
 
 /** Gram values like on a nutrition label: whole grams from 10 g, one decimal below. */
@@ -122,10 +126,15 @@ export function roundNutrition(values: NutritionValues): NutritionValues {
   }
 }
 
-/** Share of the energy that comes from protein (4 kcal per g), in percent. */
-export function proteinEnergyShare(values: Pick<NutritionValues, 'protein' | 'kcal'>): number {
-  if (values.kcal <= 0) return 0
-  return Math.round(((values.protein * 4) / values.kcal) * 100)
+/** Share of a daily target in percent, e.g. protein of one portion vs. the daily protein target. */
+export function dailyShare(value: number, dailyTarget: number): number {
+  if (dailyTarget <= 0) return 0
+  return Math.round((value / dailyTarget) * 100)
+}
+
+/** Portion weight for display, rounded to 10 g. */
+export function roundPortionGrams(grams: number): number {
+  return Math.round(grams / 10) * 10
 }
 
 /** `50 g`, `3.1 g` */

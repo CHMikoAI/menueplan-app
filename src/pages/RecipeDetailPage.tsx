@@ -59,6 +59,7 @@ export function RecipeDetailPage() {
       recipe={recipe}
       initialPortions={parsePortions(searchParams.get('portionen')) ?? settings.data.default_portions}
       references={references.data}
+      proteinTarget={settings.data.protein_target_g}
       pantryIds={new Set(pantry.data.map((p) => p.ingredient_id))}
       rating={ratings.data.get(recipe.id) ?? null}
       note={notes.data.get(recipe.id) ?? ''}
@@ -70,6 +71,7 @@ function RecipeDetail({
   recipe,
   initialPortions,
   references,
+  proteinTarget,
   pantryIds,
   rating,
   note,
@@ -77,6 +79,7 @@ function RecipeDetail({
   recipe: Recipe
   initialPortions: number
   references: ReferenceAmounts
+  proteinTarget: number
   pantryIds: ReadonlySet<string>
   rating: RatingEntry | null
   note: string
@@ -122,7 +125,7 @@ function RecipeDetail({
       </div>
 
       <div className="mt-6">
-        <NutritionCard result={nutrition} />
+        <NutritionCard result={nutrition} proteinTarget={proteinTarget} />
       </div>
 
       <section className="mt-8" aria-labelledby="ingredients">
