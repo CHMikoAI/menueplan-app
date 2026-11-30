@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       ingredients: {
         Row: {
+          blv_id: number | null
+          blv_name: string | null
           carbs_per_100g: number
           category: Database["public"]["Enums"]["ingredient_category"]
           created_at: string
@@ -26,11 +28,17 @@ export type Database = {
           id: string
           is_pantry_default: boolean
           kcal_per_100g: number
+          kj_per_100g: number
           name: string
           nutrition_source: Database["public"]["Enums"]["nutrition_source"]
           protein_per_100g: number
+          salt_per_100g: number
+          saturated_fat_per_100g: number
+          sugar_per_100g: number
         }
         Insert: {
+          blv_id?: number | null
+          blv_name?: string | null
           carbs_per_100g?: number
           category?: Database["public"]["Enums"]["ingredient_category"]
           created_at?: string
@@ -41,11 +49,17 @@ export type Database = {
           id?: string
           is_pantry_default?: boolean
           kcal_per_100g?: number
+          kj_per_100g?: number
           name: string
           nutrition_source?: Database["public"]["Enums"]["nutrition_source"]
           protein_per_100g?: number
+          salt_per_100g?: number
+          saturated_fat_per_100g?: number
+          sugar_per_100g?: number
         }
         Update: {
+          blv_id?: number | null
+          blv_name?: string | null
           carbs_per_100g?: number
           category?: Database["public"]["Enums"]["ingredient_category"]
           created_at?: string
@@ -56,9 +70,13 @@ export type Database = {
           id?: string
           is_pantry_default?: boolean
           kcal_per_100g?: number
+          kj_per_100g?: number
           name?: string
           nutrition_source?: Database["public"]["Enums"]["nutrition_source"]
           protein_per_100g?: number
+          salt_per_100g?: number
+          saturated_fat_per_100g?: number
+          sugar_per_100g?: number
         }
         Relationships: []
       }
