@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { AlertIcon } from './icons'
 
 type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost'
@@ -92,6 +92,53 @@ export function Notice({
       <div className="min-w-0 text-sm">
         {title && <p className="font-bold">{title}</p>}
         {children && <div className={title ? 'mt-1' : ''}>{children}</div>}
+      </div>
+    </div>
+  )
+}
+
+/** Bottom sheet over the page (closes on backdrop tap, Escape or «Schliessen»). */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: ReactNode
+  children: ReactNode
+}) {
+  const titleId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
+  if (!open) return null
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-surface px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+      >
+        <div className="mb-4 flex items-center justify-between gap-3 px-1">
+          <h2 id={titleId} className="text-xl font-extrabold">
+            {title}
+          </h2>
+          <button type="button" onClick={onClose} className="min-h-11 rounded-full px-4 font-bold ring-1 ring-line" autoFocus>
+            Schliessen
+          </button>
+        </div>
+        {children}
       </div>
     </div>
   )

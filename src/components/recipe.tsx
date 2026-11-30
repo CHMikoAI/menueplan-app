@@ -78,6 +78,30 @@ export function RecipeCardBody({ recipe, protein }: { recipe: RecipeSummary; pro
   )
 }
 
+/** Compact recipe line for lists: small tile, title, one meta line (time · protein). */
+export function RecipeRow({
+  recipe,
+  protein,
+  trailing,
+}: {
+  recipe: RecipeSummary
+  protein: number | null
+  trailing?: ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <RecipeTile recipe={recipe} className="size-14 shrink-0 rounded-2xl" emojiClassName="text-2xl" />
+      <div className="min-w-0 flex-1">
+        <h3 className="line-clamp-2 leading-snug font-bold">{recipe.title}</h3>
+        <p className="mt-0.5 text-sm text-ink-muted">
+          {recipe.active_minutes} Min{protein !== null && ` · ca. ${protein} g Protein`}
+        </p>
+      </div>
+      {trailing}
+    </div>
+  )
+}
+
 /** Recipe card that can be selected (multi-select). */
 export function SelectableRecipeCard({
   recipe,
