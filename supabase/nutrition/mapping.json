@@ -1,0 +1,272 @@
+{
+  "source": {
+    "name": "Schweizer Nährwertdatenbank",
+    "publisher": "Bundesamt für Lebensmittelsicherheit und Veterinärwesen BLV",
+    "url": "https://naehrwertdaten.ch",
+    "version": "7.1",
+    "license": "Kostenlos, auch kommerziell nutzbar mit Quellenvermerk (naehrwertdaten.ch/de/downloads/)",
+    "api": "https://api.webapp.prod.blv.foodcase-services.com/BLV_WebApp_WS/webresources/BLV-api"
+  },
+  "ingredients": [
+    {
+      "id": "a0000000-0000-4000-8000-000000000001",
+      "name": "Lachsfilet",
+      "blv_id": 351278
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000002",
+      "name": "Pouletbrust",
+      "blv_id": 351506
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000003",
+      "name": "Rindshackfleisch",
+      "blv_id": 352724
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000004",
+      "name": "Crevetten, geschält (TK)",
+      "blv_id": 352515
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000005",
+      "name": "Edamame, geschält (TK)",
+      "blv_id": 352337
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000006",
+      "name": "Blattspinat (TK)",
+      "blv_id": 351730,
+      "note": "Rohwert, TK-Blattspinat ist ungewürzt"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000007",
+      "name": "Rosenkohl",
+      "blv_id": 350971
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000008",
+      "name": "Süsskartoffeln",
+      "blv_id": 350874
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000009",
+      "name": "Zitronen",
+      "blv_id": 351936
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000010",
+      "name": "Knoblauchzehen",
+      "blv_id": 352456
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000011",
+      "name": "Brokkoli",
+      "blv_id": 351603
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000012",
+      "name": "Frühlingszwiebeln",
+      "blv_id": 351293,
+      "note": "Nächstes Lebensmittel: Lauch"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000013",
+      "name": "Ingwer",
+      "blv_id": 352460
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000014",
+      "name": "Zwiebeln",
+      "blv_id": 351660
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000015",
+      "name": "Peperoni, rot",
+      "blv_id": 352492
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000016",
+      "name": "Zucchetti",
+      "blv_id": 351219
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000017",
+      "name": "Cherrytomaten",
+      "blv_id": 351677,
+      "note": "Nächstes Lebensmittel: Tomate"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000018",
+      "name": "Skyr nature",
+      "blv_id": 351173,
+      "note": "Nächstes Lebensmittel: Magerquark (ähnliche Werte)"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000019",
+      "name": "Eier",
+      "blv_id": 351760
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000020",
+      "name": "Feta",
+      "blv_id": 352417,
+      "note": "Feta = Käse in Salzlake aus Schaf- und Ziegenmilch"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000021",
+      "name": "Parmesan",
+      "blv_id": 351088
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000022",
+      "name": "Ruchbrot",
+      "blv_id": 351099
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000023",
+      "name": "Basmatireis",
+      "blv_id": 351271,
+      "note": "Polierter Reis, trocken"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000024",
+      "name": "Vollkornpasta",
+      "blv_id": 351156
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000025",
+      "name": "Rote Linsen",
+      "blv_id": 351467,
+      "note": "Rote Linsen sind geschälte Linsen"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000026",
+      "name": "Kidneybohnen (Dose)",
+      "blv_id": 351480,
+      "note": "Nächstes Lebensmittel: gekochte Bohnen ohne Salz; Dosenware enthält etwas Salz"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000027",
+      "name": "Kichererbsen (Dose)",
+      "blv_id": 352030,
+      "note": "Nächstes Lebensmittel: gekochte Kichererbsen ohne Salz; Dosenware enthält etwas Salz"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000028",
+      "name": "Gehackte Tomaten (Dose)",
+      "blv_id": 351964
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000029",
+      "name": "Tomatenpüree",
+      "blv_id": 351956
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000030",
+      "name": "Sojasauce",
+      "blv_id": 351880
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000031",
+      "name": "Honig",
+      "blv_id": 351169
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000032",
+      "name": "Maizena",
+      "blv_id": 351615
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000033",
+      "name": "Gemüsebouillon",
+      "estimate": {
+        "kcal": 220,
+        "protein": 8,
+        "fat": 10,
+        "saturated_fat": 5,
+        "carbs": 22,
+        "sugar": 12,
+        "fiber": 2,
+        "salt": 48
+      },
+      "note": "Bouillonpulver, nicht im BLV; typische Werte aus dem Handel"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000034",
+      "name": "Olivenöl",
+      "blv_id": 351585
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000035",
+      "name": "Salz",
+      "blv_id": 352514,
+      "note": "Jodiertes Kochsalz"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000036",
+      "name": "Pfeffer",
+      "estimate": {
+        "kcal": 251,
+        "protein": 10.4,
+        "fat": 3.3,
+        "saturated_fat": 1.4,
+        "carbs": 38.7,
+        "sugar": 0.6,
+        "fiber": 25.3,
+        "salt": 0.05
+      },
+      "note": "Nicht im BLV"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000037",
+      "name": "Paprikapulver",
+      "blv_id": 351963
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000038",
+      "name": "Kreuzkümmel, gemahlen",
+      "estimate": {
+        "kcal": 375,
+        "protein": 17.8,
+        "fat": 22.3,
+        "saturated_fat": 1.5,
+        "carbs": 33.7,
+        "sugar": 2.3,
+        "fiber": 10.5,
+        "salt": 0.42
+      },
+      "note": "Nicht im BLV"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000039",
+      "name": "Currypulver",
+      "estimate": {
+        "kcal": 325,
+        "protein": 14.3,
+        "fat": 14,
+        "saturated_fat": 2.2,
+        "carbs": 2.6,
+        "sugar": 2.8,
+        "fiber": 53.2,
+        "salt": 0.13
+      },
+      "note": "Nicht im BLV"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000040",
+      "name": "Chiliflocken",
+      "estimate": {
+        "kcal": 318,
+        "protein": 12,
+        "fat": 17.3,
+        "saturated_fat": 3.3,
+        "carbs": 29.4,
+        "sugar": 10.3,
+        "fiber": 27.2,
+        "salt": 0.08
+      },
+      "note": "Nicht im BLV"
+    }
+  ]
+}
