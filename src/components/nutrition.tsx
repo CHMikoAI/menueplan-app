@@ -2,88 +2,47 @@ import { useState } from 'react'
 import { NUTRITION_SOURCE } from '../lib/constants'
 import { dailyShare, formatGrams, roundNutrition, roundPortionGrams, type NutritionResult } from '../lib/nutrition'
 import { formatNumber } from '../lib/units'
-import { Card, SegmentedControl } from './ui'
-
-type View = 'einfach' | 'detailliert'
-
-const VIEW_OPTIONS: readonly { value: View; label: string }[] = [
-  { value: 'einfach', label: 'Einfach' },
-  { value: 'detailliert', label: 'Detailliert' },
-]
-
-const VIEW_STORAGE_KEY = 'menueplan.nutritionView'
-
-/** The chosen view is a per-device convenience, so it lives in localStorage. */
-function readView(): View {
-  try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === 'detailliert' ? 'detailliert' : 'einfach'
-  } catch {
-    return 'einfach'
-  }
-}
-
-function storeView(view: View) {
-  try {
-    localStorage.setItem(VIEW_STORAGE_KEY, view)
-  } catch {
-    // Storage unavailable (private mode): the choice lasts until reload.
-  }
-}
+import { ChevronDownIcon } from './icons'
+import { Card } from './ui'
 
 /**
- * Nutrition per portion: protein (with share of the daily target) and energy (with portion weight)
- * as tiles, below either the macros (Einfach) or the full Swiss nutrition table (Detailliert).
+ * Nutrition per portion, radically simple by default: protein (share of the daily target) and
+ * energy (portion weight) as tiles, fat and carbohydrates below. A subtle button reveals the
+ * full Swiss nutrition table and the source note.
  */
 export function NutritionCard({ result, proteinTarget }: { result: NutritionResult; proteinTarget: number }) {
-  const [view, setView] = useState<View>(readView)
+  const [detailed, setDetailed] = useState(false)
   const values = roundNutrition(result.perPortion)
   const proteinShare = dailyShare(result.perPortion.protein, proteinTarget)
   const portionGrams = roundPortionGrams(result.gramsPerPortion)
 
-  const rows: { label: string; value: string; sub?: boolean }[] =
-    view === 'einfach'
-      ? [
-          { label: 'Fett', value: formatGrams(values.fat) },
-          { label: 'Kohlenhydrate', value: formatGrams(values.carbs) },
-        ]
-      : [
-          { label: 'Energie', value: `${formatNumber(values.kj)} kJ` },
-          { label: 'Fett', value: formatGrams(values.fat) },
-          { label: 'davon gesättigte Fettsäuren', value: formatGrams(values.saturatedFat), sub: true },
-          { label: 'Kohlenhydrate', value: formatGrams(values.carbs) },
-          { label: 'davon Zucker', value: formatGrams(values.sugar), sub: true },
-          { label: 'Ballaststoffe', value: formatGrams(values.fiber) },
-          { label: 'Salz', value: formatGrams(values.salt) },
-        ]
+  const rows: { label: string; value: string; sub?: boolean }[] = detailed
+    ? [
+        { label: 'Energie', value: `${formatNumber(values.kj)} kJ` },
+        { label: 'Fett', value: formatGrams(values.fat) },
+        { label: 'davon gesättigte Fettsäuren', value: formatGrams(values.saturatedFat), sub: true },
+        { label: 'Kohlenhydrate', value: formatGrams(values.carbs) },
+        { label: 'davon Zucker', value: formatGrams(values.sugar), sub: true },
+        { label: 'Ballaststoffe', value: formatGrams(values.fiber) },
+        { label: 'Salz', value: formatGrams(values.salt) },
+      ]
+    : [
+        { label: 'Fett', value: formatGrams(values.fat) },
+        { label: 'Kohlenhydrate', value: formatGrams(values.carbs) },
+      ]
 
   return (
     <Card>
       <h2 className="text-lg font-extrabold">Nährwerte pro Portion</h2>
-      <div className="mt-3">
-        <SegmentedControl
-          label="Ansicht der Nährwerte"
-          value={view}
-          options={VIEW_OPTIONS}
-          onChange={(next) => {
-            setView(next)
-            storeView(next)
-          }}
-        />
-      </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-3">
-        <StatTile
-          label="Protein"
-          value={formatGrams(values.protein)}
-          caption={`${proteinShare} % vom Tagesbedarf`}
-          highlight
-        />
+        <StatTile label="Protein" value={formatGrams(values.protein)} caption={`${proteinShare} % Tagesbedarf`} highlight />
         <StatTile label="Energie" value={`${values.kcal} kcal`} caption={`${portionGrams} g pro Portion`} />
       </dl>
 
-      <table className="mt-4 w-full text-sm">
+      <table className="mt-3 w-full text-sm">
         <caption className="sr-only">Weitere Nährwerte pro Portion</caption>
-        <tbody className="divide-y divide-line">
+        <tbody id="nutrition-rows" className="divide-y divide-line">
           {rows.map((row) => (
             <tr key={row.label}>
               <th
@@ -100,7 +59,18 @@ export function NutritionCard({ result, proteinTarget }: { result: NutritionResu
         </tbody>
       </table>
 
-      <SourceNote sources={result.sources} incomplete={result.incomplete} />
+      {detailed && <SourceNote sources={result.sources} incomplete={result.incomplete} />}
+
+      <button
+        type="button"
+        onClick={() => setDetailed((d) => !d)}
+        aria-expanded={detailed}
+        aria-controls="nutrition-rows"
+        className="-mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-muted hover:text-ink"
+      >
+        {detailed ? 'Details ausblenden' : 'Details anzeigen'}
+        <ChevronDownIcon className={`size-4 transition ${detailed ? 'rotate-180' : ''}`} />
+      </button>
     </Card>
   )
 }
@@ -117,10 +87,14 @@ function StatTile({
   highlight?: boolean
 }) {
   return (
-    <div className={`rounded-2xl p-4 ${highlight ? 'bg-accent text-on-accent' : 'bg-surface'}`}>
+    <div className={`rounded-2xl p-4 max-[359px]:p-3 ${highlight ? 'bg-accent text-on-accent' : 'bg-surface'}`}>
       <dt className={`text-xs font-bold tracking-wide uppercase ${highlight ? '' : 'text-ink-muted'}`}>{label}</dt>
       <dd className="mt-1 text-2xl leading-none font-extrabold tabular-nums">{value}</dd>
-      <dd className={`mt-1.5 text-xs font-semibold ${highlight ? '' : 'text-ink-muted'}`}>{caption}</dd>
+      <dd
+        className={`mt-1.5 text-xs font-semibold whitespace-nowrap max-[359px]:text-[0.65rem] ${highlight ? '' : 'text-ink-muted'}`}
+      >
+        {caption}
+      </dd>
     </div>
   )
 }
@@ -129,7 +103,7 @@ function StatTile({
 function SourceNote({ sources, incomplete }: { sources: NutritionResult['sources']; incomplete: boolean }) {
   const total = sources.blv + sources.estimated
   return (
-    <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-ink-muted">
+    <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-muted">
       Ca.-Werte. Quelle:{' '}
       <a href={NUTRITION_SOURCE.url} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
         {NUTRITION_SOURCE.name}
