@@ -89,6 +89,7 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 
 **Zuteilung**
 - `FRESH_MAX_DAYS_AFTER_SHOPPING = 2`: Mit Einkauf Mo und Kochtagen Mo/Mi/Fr wäre mit 1 nur der Montag für `frisch` zulässig, die Warnung käme fast jede Woche. Poulet und Fisch halten 2 Tage im Kühlschrank, Hackfleisch ist grenzwertig.
+- Der Hinweis zur Haltbarkeit wird nicht mehr angezeigt (Entscheid Mirko). Regel 1 wirkt weiterhin in der Zuteilung.
 - Kosten pro Variante, lexikografisch verglichen: (1) Summe der Tage über dem Frische-Limit, (2) Score aus Regel 2 und 3, (3) frische Rezepte möglichst früh, (4) frühe Kochtage zuerst füllen.
 - Score: Regel 2 = Summe der aktiven Minuten auf Tagen mit wenig Zeit (ein leerer Tag mit wenig Zeit kostet 0). Regel 3 = 30 Punkte pro Paar aufeinanderfolgender belegter Kochtage mit gleicher Proteinquelle.
 - Weniger Rezepte als Kochtage: Die übrigen Tage bleiben leer.
@@ -121,7 +122,7 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 - Zutaten pro Schritt: Tabelle `recipe_step_ingredients` (Schritt, Rezeptzeile, `share` = Anteil der Menge, z.B. 0.75 des Öls). Eine Zutat steht beim Schritt, in dem sie zuerst abgemessen oder verwendet wird. Die Anteile einer Zeile ergeben zusammen 1. Mengen werden wie die Rezeptzeile skaliert und erst nach dem Anteil gerundet.
 - Icon pro Schritt: `recipe_steps.action` (`ofen`, `schneiden`, `braten`, `kochen`, `mischen`, `wuerzen`, `auftauen`, `anrichten`), dargestellt als eigenes Linien-Icon in einer Lime-Kachel mit der Schrittnummer. Import-JSON (M5) muss `action` und die Zutaten pro Schritt mitliefern.
 - Bewertung: Die gespeicherten Werte bleiben gleich, die Texte zeigen, wie oft das Gericht wiederkommen soll: `nie_wieder` = «Einmal reicht» 🙅 (nicht wiederholen), `gut` = «Gerne wieder» 👍 (ab und zu), `favorit` = «Auf Dauerschleife» 🔥 (regelmässig). In der Woche fragt «Wie war’s?» bei vergangenen und heutigen Gerichten ohne Bewertung nach.
-- Wochenansicht als Kalender: Wochenstreifen Mo–So (heute in Lime, Punkt = Gericht), darunter alle 7 Tage. Tage ohne Gericht erscheinen als schmale «Frei»-Zeile, der Einkaufstag als eigener Eintrag «Einkaufen». Mit ‹ › lassen sich vergangene Wochen ansehen (nur lesen, bewerten und kochen); geplant wird immer die Planungswoche.
+- Wochenansicht als Kalender: oben ein Wochenstreifen Mo–So im Stil des Logos (dunkelgrüne Fläche, gefüllter Lime-Kreis = Tag mit Gericht, leerer Kreis = freier Tag, Lime-Strich unter heute). Darunter eine Box pro Tag mit demselben Logo-Motiv als Markierung; Rezepte laufen über die volle Breite. Tage ohne Gericht sind eine schmale Box «Frei». Die Einkaufsliste steht als eigener Block unter den Tagen, nicht beim Einkaufstag. Mit ‹ › lassen sich vergangene Wochen ansehen (nur lesen, bewerten und kochen); geplant wird immer die Planungswoche.
 - Seite «Küche» (vorher Einstellungen, Route `/kueche`): Portionen, Proteinbedarf pro Tag, Einkaufstag, Kochtage, Tage mit wenig Zeit, Beilagen pro Portion (Startwerte Reis 75 g, Pasta 90 g, Quinoa 70 g, Kartoffeln 250 g, Couscous 70 g, ungekocht) und Vorrat. Änderungen werden sofort gespeichert. Mindestens ein Kochtag bleibt immer gesetzt.
 
 **Nährwerte aus der Schweizer Nährwertdatenbank (BLV)**
