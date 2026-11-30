@@ -72,7 +72,7 @@ Ziel: mind. ca. 30 g Protein pro Portion, alle Zutaten bei Coop oder Migros erh�
 ## Spätere Meilensteine
 
 - **M3 Kochen:** Kochmodus (Vollbild, ein Schritt pro Ansicht, vorbelegte und verstellbare Timer, mehrere parallel, Timer über den Endzeitpunkt berechnet, Bildschirm bleibt an via Screen Wake Lock, Vorschau auf den nächsten Schritt), Bewertung am Ende, Notizen pro Rezept
-- **M4 Komfort:** Einstellungs-UI (Portionen, Referenzwerte, Einkaufstag, Kochtage, Tage mit wenig Zeit, Vorrat, Ausschlüsse), Rezeptbuch mit Tab «Favoriten», Filter, Drag & Drop zwischen Tagen mit Hinweis, wenn die Haltbarkeitsregel verletzt wird
+- **M4 Komfort:** ~~Einstellungs-UI (Portionen, Referenzwerte, Einkaufstag, Kochtage, Tage mit wenig Zeit, Vorrat)~~ vorgezogen als Seite «Küche»; offen: Ausschlüsse, Rezeptbuch mit Tab «Favoriten», Filter, Drag & Drop zwischen Tagen mit Hinweis, wenn die Haltbarkeitsregel verletzt wird
 - **M5 Betrieb:** PWA mit Offline-Einkaufsliste (Abhaken offline in eine Warteschlange, Sync bei Verbindung), Import der Schweizer Nährwertdatenbank des BLV (Quellenhinweis in der App ist Pflicht), Import-Skript für die Sonntagsrezepte (JSON → Supabase)
 - **Später:** Logins für Freunde (Registrierung öffnen), geteilte Einkaufsliste, Rezept-Import, Bewertungen automatisch in die Vorschläge einbeziehen
 
@@ -116,3 +116,10 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 **Bewertung und Notizen (M3)**
 - Bewertung am Ende des Kochmodus und im Rezeptdetail. Sie setzt `cooked_at`. In der Woche erscheint «Gekocht», wenn `cooked_at` in der Planungswoche liegt.
 - Eine Notiz pro Rezept und User, bearbeitbar im Rezeptdetail und am Ende des Kochmodus. Sie wird in der Übersicht des Kochmodus angezeigt. Eine leere Notiz löscht den Eintrag.
+
+**Optimierungen nach M3**
+- Zutaten pro Schritt: Tabelle `recipe_step_ingredients` (Schritt, Rezeptzeile, `share` = Anteil der Menge, z.B. 0.75 des Öls). Eine Zutat steht beim Schritt, in dem sie zuerst abgemessen oder verwendet wird. Die Anteile einer Zeile ergeben zusammen 1. Mengen werden wie die Rezeptzeile skaliert und erst nach dem Anteil gerundet.
+- Icon pro Schritt: `recipe_steps.action` (`ofen`, `schneiden`, `braten`, `kochen`, `mischen`, `wuerzen`, `auftauen`, `anrichten`), dargestellt als eigenes Linien-Icon in einer Lime-Kachel mit der Schrittnummer. Import-JSON (M5) muss `action` und die Zutaten pro Schritt mitliefern.
+- Bewertung: Die gespeicherten Werte bleiben gleich, die Texte zeigen, wie oft das Gericht wiederkommen soll: `nie_wieder` = «Einmal reicht» 🙅 (nicht wiederholen), `gut` = «Gerne wieder» 👍 (ab und zu), `favorit` = «Auf Dauerschleife» 🔥 (regelmässig). In der Woche fragt «Wie war’s?» bei vergangenen und heutigen Gerichten ohne Bewertung nach.
+- Wochenansicht als Kalender: Wochenstreifen Mo–So (heute in Lime, Punkt = Gericht), darunter alle 7 Tage. Tage ohne Gericht erscheinen als schmale «Frei»-Zeile, der Einkaufstag als eigener Eintrag «Einkaufen». Mit ‹ › lassen sich vergangene Wochen ansehen (nur lesen, bewerten und kochen); geplant wird immer die Planungswoche.
+- Seite «Küche» (vorher Einstellungen, Route `/kueche`): Portionen, Einkaufstag, Kochtage, Tage mit wenig Zeit, Beilagen pro Portion (Startwerte Reis 75 g, Pasta 90 g, Quinoa 70 g, Kartoffeln 250 g, Couscous 70 g, ungekocht) und Vorrat. Änderungen werden sofort gespeichert. Mindestens ein Kochtag bleibt immer gesetzt.

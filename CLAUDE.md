@@ -49,7 +49,7 @@ src/
   data/        Supabase client, TanStack Query hooks (one file per area)
   cooking/     cooking mode: session hook (localStorage), timers UI, wake lock, Web Audio alarm
   auth/        session context, magic link
-  components/  shared UI (AppShell, TabBar, ui.tsx primitives, icons)
+  components/  shared UI (AppShell, TabBar, ui.tsx primitives, icons, recipe/step building blocks, RatingPicker)
   pages/       one component per route
   types/       database.ts is generated, never edit by hand
   config.ts    APP_NAME (also injected into index.html via vite.config.ts)
@@ -75,6 +75,9 @@ docs/SPEC.md   product spec
 - Colors: use the semantic tokens (`bg-surface`, `bg-card`, `text-ink`, `text-ink-muted`, `bg-primary`,
   `bg-accent`, `text-alert`, …), not the raw palette, so a dark theme can redefine them in one place.
   `lime` (accent) always carries `forest` text. `tomato` (alert) never for small text on cream.
+- Reuse the building blocks instead of new variants: `NumberStepper`/`PortionStepper`, `ToggleChip`, `Chip`,
+  `StepIcon`, `RecipeCardBody`, `ScaledIngredientList`, `Card`, `Notice`, `Button`. Icons are inline SVGs in
+  `components/icons.tsx` (24px grid, stroke 2, round caps).
 - Touch targets at least 44 px (`min-h-11`/`min-h-12`). Mobile first (iPhone portrait), must work on laptop.
 - No new libraries without a clear reason; ask first.
 - Secrets: `.env.local` is git-ignored. The frontend only ever gets the publishable/anon key,
