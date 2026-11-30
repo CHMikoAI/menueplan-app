@@ -91,8 +91,9 @@ docs/SPEC.md   product spec
   `bg-accent`, `text-alert`, …), not the raw palette, so a dark theme can redefine them in one place.
   `lime` (accent) always carries `forest` text. `tomato` (alert) never for small text on cream.
 - Reuse the building blocks instead of new variants: `NumberStepper`/`PortionStepper`, `ToggleChip`, `Chip`,
-  `StepIcon`, `RecipeCardBody`, `ScaledIngredientList`, `Card`, `Notice`, `Button`. Icons are inline SVGs in
-  `components/icons.tsx` (24px grid, stroke 2, round caps).
+  `StepIcon`, `RecipeCardBody`, `RecipeRow`, `ScaledIngredientList`, `Card`, `Notice`, `Button`, `Sheet`.
+  Icons are inline SVGs in `components/icons.tsx` (24px grid, stroke 2, round caps).
+- Less is more: show only what the user needs at that moment; details go behind a subtle toggle or a sheet.
 - Touch targets at least 44 px (`min-h-11`/`min-h-12`). Mobile first (iPhone portrait), must work on laptop.
 - No new libraries without a clear reason; ask first.
 - Secrets: `.env.local` is git-ignored. The frontend only ever gets the publishable/anon key,
