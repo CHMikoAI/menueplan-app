@@ -290,8 +290,42 @@ export type Database = {
           },
         ]
       }
+      recipe_step_ingredients: {
+        Row: {
+          recipe_ingredient_id: string
+          share: number
+          step_id: string
+        }
+        Insert: {
+          recipe_ingredient_id: string
+          share?: number
+          step_id: string
+        }
+        Update: {
+          recipe_ingredient_id?: string
+          share?: number
+          step_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_step_ingredients_recipe_ingredient_id_fkey"
+            columns: ["recipe_ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "recipe_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_step_ingredients_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "recipe_steps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recipe_steps: {
         Row: {
+          action: Database["public"]["Enums"]["step_action"] | null
           content: string
           id: string
           position: number
@@ -300,6 +334,7 @@ export type Database = {
           title: string | null
         }
         Insert: {
+          action?: Database["public"]["Enums"]["step_action"] | null
           content: string
           id?: string
           position: number
@@ -308,6 +343,7 @@ export type Database = {
           title?: string | null
         }
         Update: {
+          action?: Database["public"]["Enums"]["step_action"] | null
           content?: string
           id?: string
           position?: number
@@ -523,6 +559,15 @@ export type Database = {
         | "eier_milch"
       rating_value: "nie_wieder" | "gut" | "favorit"
       side_type: "reis" | "pasta" | "quinoa" | "kartoffeln" | "couscous"
+      step_action:
+        | "ofen"
+        | "schneiden"
+        | "braten"
+        | "kochen"
+        | "mischen"
+        | "wuerzen"
+        | "auftauen"
+        | "anrichten"
       unit: "g" | "kg" | "ml" | "l" | "stk" | "el" | "tl" | "prise"
     }
     CompositeTypes: {
@@ -672,6 +717,16 @@ export const Constants = {
       ],
       rating_value: ["nie_wieder", "gut", "favorit"],
       side_type: ["reis", "pasta", "quinoa", "kartoffeln", "couscous"],
+      step_action: [
+        "ofen",
+        "schneiden",
+        "braten",
+        "kochen",
+        "mischen",
+        "wuerzen",
+        "auftauen",
+        "anrichten",
+      ],
       unit: ["g", "kg", "ml", "l", "stk", "el", "tl", "prise"],
     },
   },
