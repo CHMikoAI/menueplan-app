@@ -3,6 +3,14 @@ import type { Category, Freshness, ProteinSource, Rating, SideType, StepAction, 
 /** Rule 1 (hard): `frisch` recipes at most this many days after the shopping day. See docs/SPEC.md. */
 export const FRESH_MAX_DAYS_AFTER_SHOPPING = 2
 
+/** Source of the nutrition values (attribution is required by the BLV terms of use). */
+export const NUTRITION_SOURCE = {
+  name: 'Schweizer Nährwertdatenbank',
+  publisher: 'BLV',
+  version: '7.1',
+  url: 'https://naehrwertdaten.ch',
+} as const
+
 /** Display order of the shopping list sections. */
 export const CATEGORY_ORDER: readonly Category[] = [
   'gemuese_fruechte',

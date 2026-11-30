@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChevronLeftIcon, ClockIcon, PotIcon } from '../components/icons'
 import { NoteEditor } from '../components/NoteEditor'
+import { NutritionCard } from '../components/nutrition'
 import { RatingPicker } from '../components/RatingPicker'
 import { Chip, PortionStepper, RecipeTile, ScaledIngredientList } from '../components/recipe'
 import { StepIcon, StepIngredientChips } from '../components/step'
@@ -12,7 +13,7 @@ import { useRateRecipe, useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
 import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS, ratingOption } from '../lib/constants'
-import { nutritionPerPortion, roundNutrition } from '../lib/nutrition'
+import { nutritionPerPortion } from '../lib/nutrition'
 import { scaleLines, scaleStepLines } from '../lib/scaling'
 import { formatDuration } from '../lib/timers'
 import { formatDate } from '../lib/week'
@@ -87,8 +88,6 @@ function RecipeDetail({
 
   const lines = scaleLines(recipe.lines, portions, recipe.base_portions, references)
   const nutrition = nutritionPerPortion(lines, portions)
-  const values = roundNutrition(nutrition.perPortion)
-  const isEstimate = recipe.lines.some((l) => l.ingredient.nutrition_source === 'schaetzung')
 
   function goBack() {
     // location.key is 'default' when the page was opened directly (no history to go back to).
@@ -122,22 +121,9 @@ function RecipeDetail({
         <Chip>{FRESHNESS_LABELS[recipe.freshness]}</Chip>
       </div>
 
-      <Card className="mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Nährwerte pro Portion</h2>
-        </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <NutritionStat label="Protein" value={`ca. ${values.protein} g`} highlight />
-          <NutritionStat label="Energie" value={`ca. ${values.kcal} kcal`} />
-          <NutritionStat label="Kohlenhydrate" value={`ca. ${values.carbs} g`} />
-          <NutritionStat label="Fett" value={`ca. ${values.fat} g`} />
-        </dl>
-        <p className="mt-3 text-xs text-ink-muted">
-          Nahrungsfasern ca. {values.fiber} g.{' '}
-          {isEstimate ? 'Alle Werte sind Schätzungen.' : 'Werte gerundet.'}
-          {nutrition.incomplete && ' Einzelne Zutaten fehlen in der Berechnung.'}
-        </p>
-      </Card>
+      <div className="mt-6">
+        <NutritionCard result={nutrition} />
+      </div>
 
       <section className="mt-8" aria-labelledby="ingredients">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -217,14 +203,5 @@ function RecipeDetail({
         </Link>
       </div>
     </article>
-  )
-}
-
-function NutritionStat({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div className={`rounded-2xl p-3 ${highlight ? 'bg-accent text-on-accent' : 'bg-surface'}`}>
-      <dt className={`text-xs font-semibold ${highlight ? '' : 'text-ink-muted'}`}>{label}</dt>
-      <dd className="mt-0.5 text-lg font-extrabold tabular-nums">{value}</dd>
-    </div>
   )
 }

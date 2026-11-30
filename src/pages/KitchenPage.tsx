@@ -20,6 +20,7 @@ import {
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
+  NUTRITION_SOURCE,
   SIDE_TYPE_DEFAULT_GRAMS,
   SIDE_TYPE_LABELS,
   WEEKDAY_LONG,
@@ -65,6 +66,7 @@ export function KitchenPage() {
         <PlanningSection settings={settings.data} />
         <SideDishSection references={references.data} />
         <PantrySection pantry={pantry.data} ingredients={ingredients.data} />
+        <NutritionSourceSection />
         <AccountSection />
       </div>
     </>
@@ -294,6 +296,21 @@ function PantrySection({ pantry, ingredients }: { pantry: PantryEntry[]; ingredi
         </select>
       </label>
       <SaveError show={toggle.isError} />
+    </Section>
+  )
+}
+
+function NutritionSourceSection() {
+  return (
+    <Section title="Nährwerte">
+      <p className="text-sm leading-relaxed text-ink-muted">
+        Die Nährwerte stammen aus der{' '}
+        <a href={NUTRITION_SOURCE.url} target="_blank" rel="noreferrer" className="font-semibold text-ink underline underline-offset-2">
+          {NUTRITION_SOURCE.name}
+        </a>{' '}
+        des Bundesamts für Lebensmittelsicherheit und Veterinärwesen BLV (Version {NUTRITION_SOURCE.version}). Fehlt
+        eine Zutat dort, ist der Wert geschätzt. Alle Angaben pro Portion sind gerundet und gelten als ca.-Werte.
+      </p>
     </Section>
   )
 }
