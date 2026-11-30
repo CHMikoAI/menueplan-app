@@ -35,7 +35,19 @@ npx supabase migration new <snake_case_name>            # new file in supabase/m
 npx supabase db push                                    # apply pending migrations to the linked project
 npx supabase gen types typescript --project-id hpmjfbpxtllzrdkakaiw > src/types/database.ts
 psql "$SUPABASE_DB_URL" -f supabase/seed.sql            # (re)run the idempotent seed
+psql "$SUPABASE_DB_URL" -f supabase/nutrition.sql       # nutrition values, always after the seed
 ```
+
+Nutrition values (Swiss Food Composition Database, BLV):
+
+```bash
+npm run nutrition:import   # fetch from the BLV API -> snapshot + supabase/nutrition.sql (behind a proxy: NODE_USE_ENV_PROXY=1)
+npm run nutrition:sql      # regenerate supabase/nutrition.sql from the snapshot, offline
+```
+
+Edit `supabase/nutrition/mapping.json` to map new ingredients (BLV food id via
+`https://api.webapp.prod.blv.foodcase-services.com/BLV_WebApp_WS/webresources/BLV-api/foods?search=<name>&lang=de`).
+The BLV source note must stay visible wherever nutrition values are shown.
 
 With the Supabase MCP instead of the CLI: `apply_migration`, then rename the local file to the
 version returned by `list_migrations`, so local files and remote history stay in sync.
@@ -56,6 +68,9 @@ src/
 supabase/
   migrations/  the only way to change the schema
   seed.sql     ingredients, recipes, weekly suggestions (idempotent, fixed UUIDs)
+  nutrition.sql generated nutrition values (BLV), runs after seed.sql
+  nutrition/   mapping.json (ingredient -> BLV food) and blv-snapshot.json
+scripts/       nutrition-import.mjs (no dependencies)
   config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173)
 docs/SPEC.md   product spec
 ```

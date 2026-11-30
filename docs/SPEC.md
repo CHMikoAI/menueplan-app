@@ -73,7 +73,7 @@ Ziel: mind. ca. 30 g Protein pro Portion, alle Zutaten bei Coop oder Migros erh�
 
 - **M3 Kochen:** Kochmodus (Vollbild, ein Schritt pro Ansicht, vorbelegte und verstellbare Timer, mehrere parallel, Timer über den Endzeitpunkt berechnet, Bildschirm bleibt an via Screen Wake Lock, Vorschau auf den nächsten Schritt), Bewertung am Ende, Notizen pro Rezept
 - **M4 Komfort:** ~~Einstellungs-UI (Portionen, Referenzwerte, Einkaufstag, Kochtage, Tage mit wenig Zeit, Vorrat)~~ vorgezogen als Seite «Küche»; offen: Ausschlüsse, Rezeptbuch mit Tab «Favoriten», Filter, Drag & Drop zwischen Tagen mit Hinweis, wenn die Haltbarkeitsregel verletzt wird
-- **M5 Betrieb:** PWA mit Offline-Einkaufsliste (Abhaken offline in eine Warteschlange, Sync bei Verbindung), Import der Schweizer Nährwertdatenbank des BLV (Quellenhinweis in der App ist Pflicht), Import-Skript für die Sonntagsrezepte (JSON → Supabase)
+- **M5 Betrieb:** PWA mit Offline-Einkaufsliste (Abhaken offline in eine Warteschlange, Sync bei Verbindung), ~~Import der Schweizer Nährwertdatenbank des BLV (Quellenhinweis in der App ist Pflicht)~~ vorgezogen, Import-Skript für die Sonntagsrezepte (JSON → Supabase)
 - **Später:** Logins für Freunde (Registrierung öffnen), geteilte Einkaufsliste, Rezept-Import, Bewertungen automatisch in die Vorschläge einbeziehen
 
 ## Ergänzungen aus der Umsetzung
@@ -123,3 +123,10 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 - Bewertung: Die gespeicherten Werte bleiben gleich, die Texte zeigen, wie oft das Gericht wiederkommen soll: `nie_wieder` = «Einmal reicht» 🙅 (nicht wiederholen), `gut` = «Gerne wieder» 👍 (ab und zu), `favorit` = «Auf Dauerschleife» 🔥 (regelmässig). In der Woche fragt «Wie war’s?» bei vergangenen und heutigen Gerichten ohne Bewertung nach.
 - Wochenansicht als Kalender: Wochenstreifen Mo–So (heute in Lime, Punkt = Gericht), darunter alle 7 Tage. Tage ohne Gericht erscheinen als schmale «Frei»-Zeile, der Einkaufstag als eigener Eintrag «Einkaufen». Mit ‹ › lassen sich vergangene Wochen ansehen (nur lesen, bewerten und kochen); geplant wird immer die Planungswoche.
 - Seite «Küche» (vorher Einstellungen, Route `/kueche`): Portionen, Einkaufstag, Kochtage, Tage mit wenig Zeit, Beilagen pro Portion (Startwerte Reis 75 g, Pasta 90 g, Quinoa 70 g, Kartoffeln 250 g, Couscous 70 g, ungekocht) und Vorrat. Änderungen werden sofort gespeichert. Mindestens ein Kochtag bleibt immer gesetzt.
+
+**Nährwerte aus der Schweizer Nährwertdatenbank (BLV)**
+- Quelle: Schweizer Nährwertdatenbank, BLV, Version 7.1 (naehrwertdaten.ch). Nutzung kostenlos und auch kommerziell erlaubt, mit Quellenvermerk. Der Vermerk steht in jeder Nährwertkarte und in «Küche».
+- Pro Zutat und 100 g gespeichert: kcal, kJ, Protein, Fett, davon gesättigte Fettsäuren, Kohlenhydrate (verfügbar), davon Zucker, Nahrungsfasern, Salz. Dazu `blv_id` und `blv_name`.
+- Zuordnung in `supabase/nutrition/mapping.json`: Zutat → BLV-Lebensmittel. Fehlt eine Zutat im BLV, steht dort das nächste passende Lebensmittel (z.B. Skyr → Magerquark, Frühlingszwiebeln → Lauch, Dosen-Kidneybohnen → gekochte Bohnen) mit Begründung, oder eine Schätzung (Bouillonpulver, Pfeffer, Kreuzkümmel, Curry, Chiliflocken).
+- `npm run nutrition:import` holt die Werte über die BLV-API, speichert sie in `supabase/nutrition/blv-snapshot.json` und erzeugt `supabase/nutrition.sql` (läuft nach `seed.sql`). `npm run nutrition:sql` erzeugt das SQL ohne Netz aus dem Snapshot. Fehlende BLV-Werte (z.B. Zucker bei Parmesan) werden 0 und als Warnung ausgegeben.
+- Anzeige pro Portion: Protein (hervorgehoben, mit Anteil an der Energie, 4 kcal/g) und Energie (kcal, kJ) als Kacheln, darunter Fett, davon gesättigte Fettsäuren, Kohlenhydrate, davon Zucker, Nahrungsfasern, Salz. Rundung wie auf Etiketten: Energie auf 10, Gramm ab 10 g ganzzahlig, darunter auf 0.1 g, Salz auf 0.1 g. Der Quellenvermerk nennt, für wie viele Zutaten BLV-Werte vorliegen.
