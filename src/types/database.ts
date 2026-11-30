@@ -496,6 +496,7 @@ export type Database = {
           cooking_days: number[]
           default_portions: number
           excluded_tags: string[]
+          protein_target_g: number
           shopping_day: number
           short_days: number[]
           updated_at: string
@@ -505,6 +506,7 @@ export type Database = {
           cooking_days?: number[]
           default_portions?: number
           excluded_tags?: string[]
+          protein_target_g?: number
           shopping_day?: number
           short_days?: number[]
           updated_at?: string
@@ -514,6 +516,7 @@ export type Database = {
           cooking_days?: number[]
           default_portions?: number
           excluded_tags?: string[]
+          protein_target_g?: number
           shopping_day?: number
           short_days?: number[]
           updated_at?: string

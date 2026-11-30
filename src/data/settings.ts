@@ -67,7 +67,7 @@ export function useUserSettings() {
 }
 
 export type SettingsPatch = Partial<
-  Pick<UserSettings, 'default_portions' | 'shopping_day' | 'cooking_days' | 'short_days'>
+  Pick<UserSettings, 'default_portions' | 'protein_target_g' | 'shopping_day' | 'cooking_days' | 'short_days'>
 >
 
 /** Saves preference changes immediately (optimistic). */
