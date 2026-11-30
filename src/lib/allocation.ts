@@ -144,18 +144,3 @@ export function allocate(input: AllocationInput): AllocationResult {
     violations: findFreshnessViolations(assignments, recipesById, shoppingDay, freshMax),
   }
 }
-
-/** Subject for the freshness tip, e.g. «Fisch einfrieren oder erst kurz vorher kaufen». */
-export function freshnessTipSubject(source: ProteinSource): string {
-  switch (source) {
-    case 'fisch':
-      return 'Fisch'
-    case 'gefluegel':
-      return 'Poulet'
-    case 'rind':
-    case 'schwein':
-      return 'Fleisch'
-    default:
-      return 'Frische Zutaten'
-  }
-}

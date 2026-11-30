@@ -69,7 +69,7 @@ export function RecipeCardBody({ recipe, protein }: { recipe: RecipeSummary; pro
     <div className="flex gap-4">
       <RecipeTile recipe={recipe} className="size-24 shrink-0 rounded-2xl" />
       <div className="min-w-0 flex-1 py-0.5">
-        <h3 className="line-clamp-2 leading-snug font-bold">{recipe.title}</h3>
+        <h3 className="line-clamp-3 leading-snug font-bold">{recipe.title}</h3>
         <div className="mt-2">
           <RecipeMeta recipe={recipe} protein={protein} />
         </div>

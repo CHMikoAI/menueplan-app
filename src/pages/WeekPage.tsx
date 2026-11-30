@@ -8,13 +8,13 @@ import { MAX_PORTIONS, MIN_PORTIONS, useMealPlan, useUpdatePortions, type MealPl
 import { useRateRecipe, useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { useReferenceAmounts, useUserSettings, type ReferenceAmounts, type UserSettings } from '../data/settings'
-import { findFreshnessViolations, freshnessTipSubject } from '../lib/allocation'
 import { ratingOption, WEEKDAY_LONG, WEEKDAY_SHORT, WEEKDAYS } from '../lib/constants'
 import { recipeNutritionPerPortion, roundNutrition } from '../lib/nutrition'
 import type { IsoDate, Weekday } from '../lib/types'
 import {
   dateOfWeekday,
   dayStatus,
+  formatShortDate,
   formatWeekRange,
   getPlanningWeekStart,
   isInWeek,
@@ -141,11 +141,14 @@ function RoundButton({
   )
 }
 
-/** Calendar strip Mo–So: today in lime, a dot for days with a dish. Tapping scrolls to the day. */
+/**
+ * Week strip in the style of the logo: forest background, a filled lime circle for every day
+ * with a dish and an outlined circle for a free day. Tapping a day scrolls to its box.
+ */
 function WeekStrip({ weekStart, items, today }: { weekStart: IsoDate; items: PlanItem[]; today: IsoDate }) {
   const mealDays = new Set(items.map((i) => i.day))
   return (
-    <ol className="grid grid-cols-7 gap-1 rounded-3xl bg-card p-1.5 shadow-sm ring-1 ring-line">
+    <ol className="grid grid-cols-7 gap-1 rounded-[1.75rem] bg-primary px-2 py-3 text-on-primary shadow-sm">
       {WEEKDAYS.map((day) => {
         const status = dayStatus(weekStart, day, today)
         const hasMeal = mealDays.has(day)
@@ -154,25 +157,39 @@ function WeekStrip({ weekStart, items, today }: { weekStart: IsoDate; items: Pla
             <button
               type="button"
               onClick={() => scrollToDay(day)}
-              aria-label={`${WEEKDAY_LONG[day]}${hasMeal ? ', mit Gericht' : ''}`}
-              className="flex w-full flex-col items-center gap-1 rounded-2xl py-1.5 transition hover:bg-ink/5"
+              aria-label={`${WEEKDAY_LONG[day]}${status === 'today' ? ', heute' : ''}${hasMeal ? ', mit Gericht' : ', frei'}`}
+              className="flex w-full flex-col items-center gap-1.5 rounded-2xl py-1 transition hover:bg-on-primary/10"
             >
-              <span className={`text-[0.7rem] font-bold uppercase ${status === 'past' ? 'text-ink-muted' : ''}`}>
+              <span
+                className={`text-[0.7rem] font-bold uppercase ${status === 'today' ? 'text-accent' : 'opacity-70'}`}
+              >
                 {WEEKDAY_SHORT[day]}
               </span>
               <span
-                className={`flex size-8 items-center justify-center rounded-full text-sm font-extrabold tabular-nums ${
-                  status === 'today' ? 'bg-accent text-on-accent' : status === 'past' ? 'text-ink-muted' : ''
-                }`}
+                className={`flex size-9 items-center justify-center rounded-full text-sm font-extrabold tabular-nums ${
+                  hasMeal ? 'bg-accent text-on-accent' : 'border-[3px] border-on-primary'
+                } ${status === 'past' && !hasMeal ? 'opacity-50' : ''}`}
               >
                 {dateOfWeekday(weekStart, day).getDate()}
               </span>
-              <span className={`size-1.5 rounded-full ${hasMeal ? 'bg-primary' : 'bg-transparent'}`} aria-hidden="true" />
+              <span
+                className={`h-1 w-4 rounded-full ${status === 'today' ? 'bg-accent' : 'bg-transparent'}`}
+                aria-hidden="true"
+              />
             </button>
           </li>
         )
       })}
     </ol>
+  )
+}
+
+/** The logo motif as a day marker: filled lime circle = dish planned, outlined circle = free. */
+function DayMark({ filled }: { filled: boolean }) {
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary" aria-hidden="true">
+      <span className={`size-3.5 rounded-full ${filled ? 'bg-accent' : 'border-2 border-on-primary'}`} />
+    </span>
   )
 }
 
@@ -214,54 +231,30 @@ function PlanView({
 }) {
   const navigate = useNavigate()
   const updatePortions = useUpdatePortions(weekStart)
-  const violations = isPlanningWeek
-    ? findFreshnessViolations(
-        plan.items.map((item) => ({ recipeId: item.recipe_id, day: item.day })),
-        recipes,
-        settings.shopping_day,
-      )
-    : []
   const itemsByDay = new Map(plan.items.map((item) => [item.day, item]))
+  const shoppingDate = dateOfWeekday(weekStart, settings.shopping_day)
 
   return (
-    <div className="flex flex-col gap-5">
-      {violations.map((violation) => {
-        const recipe = recipes.get(violation.recipeId)
-        if (!recipe) return null
-        return (
-          <Notice key={violation.recipeId} tone="warning" title="Haltbarkeit beachten">
-            «{recipe.title}» ist am {WEEKDAY_LONG[violation.day]} geplant, {violation.daysAfterShopping} Tage nach dem
-            Einkauf. Tipp: {freshnessTipSubject(recipe.protein_source)} einfrieren oder erst kurz vorher kaufen.
-          </Notice>
-        )
-      })}
-
+    <div className="flex flex-col gap-3">
       <ol className="flex flex-col gap-3">
         {WEEKDAYS.map((day) => {
           const item = itemsByDay.get(day)
           const recipe = item ? recipes.get(item.recipe_id) : undefined
           const status = dayStatus(weekStart, day, today)
-          const isShoppingDay = day === settings.shopping_day
           return (
-            <li key={day} id={`tag-${day}`} className="grid scroll-mt-4 grid-cols-[3rem_1fr] gap-3">
-              <DateBadge date={dateOfWeekday(weekStart, day)} day={day} status={status} />
-              <div className="flex min-w-0 flex-col gap-2">
-                {isShoppingDay && <ShoppingEvent active={isPlanningWeek} />}
-                {item && recipe ? (
-                  <MealCard
-                    item={item}
-                    recipe={recipe}
-                    status={status}
-                    weekStart={weekStart}
-                    references={references}
-                    rating={ratings?.get(recipe.id)}
-                    onPortionsChange={(portions) => updatePortions.mutate({ itemId: item.id, portions })}
-                  />
-                ) : (
-                  !isShoppingDay && <FreeDay />
-                )}
-              </div>
-            </li>
+            <DayBox key={day} day={day} date={dateOfWeekday(weekStart, day)} status={status}>
+              {item && recipe && (
+                <MealContent
+                  item={item}
+                  recipe={recipe}
+                  status={status}
+                  weekStart={weekStart}
+                  references={references}
+                  rating={ratings?.get(recipe.id)}
+                  onPortionsChange={(portions) => updatePortions.mutate({ itemId: item.id, portions })}
+                />
+              )}
+            </DayBox>
           )
         })}
       </ol>
@@ -273,57 +266,72 @@ function PlanView({
       )}
 
       {isPlanningWeek && (
-        <Button variant="secondary" onClick={() => navigate('/woche/planen')}>
-          Auswahl ändern
-        </Button>
+        <>
+          <Link
+            to="/einkauf"
+            className="mt-2 flex min-h-16 items-center gap-3 rounded-3xl bg-primary px-5 py-4 text-on-primary transition active:scale-[0.99]"
+          >
+            <span className="flex size-10 items-center justify-center rounded-full bg-accent text-on-accent">
+              <BasketIcon className="size-5" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-bold">Einkaufsliste</span>
+              <span className="block text-sm opacity-80">
+                Einkauf am {WEEKDAY_LONG[settings.shopping_day]} {formatShortDate(shoppingDate)}
+              </span>
+            </span>
+            <ChevronRightIcon className="size-5" />
+          </Link>
+
+          <Button variant="secondary" onClick={() => navigate('/woche/planen')}>
+            Auswahl ändern
+          </Button>
+        </>
       )}
     </div>
   )
 }
 
-function DateBadge({ date, day, status }: { date: Date; day: Weekday; status: DayStatus }) {
-  const tone =
-    status === 'today' ? 'bg-accent text-on-accent' : status === 'past' ? 'text-ink-muted' : 'text-ink'
+/** One box per day. Days without a dish stay a slim row. */
+function DayBox({
+  day,
+  date,
+  status,
+  children,
+}: {
+  day: Weekday
+  date: Date
+  status: DayStatus
+  children?: ReactNode
+}) {
+  const hasMeal = Boolean(children)
   return (
-    <div
-      className={`flex h-14 flex-col items-center justify-center rounded-2xl ${tone}`}
-      aria-label={`${WEEKDAY_LONG[day]} ${date.getDate()}.${date.getMonth() + 1}.${status === 'today' ? ', heute' : ''}`}
-    >
-      <span className="text-[0.7rem] font-bold tracking-wide uppercase">{WEEKDAY_SHORT[day]}</span>
-      <span className="text-xl leading-none font-extrabold tabular-nums">{date.getDate()}</span>
-    </div>
+    <li id={`tag-${day}`} className="scroll-mt-4">
+      <article
+        className={`rounded-3xl bg-card shadow-sm ${status === 'today' ? 'ring-2 ring-primary' : 'ring-1 ring-line'} ${
+          hasMeal ? 'p-4' : 'px-4 py-3'
+        }`}
+        aria-label={`${WEEKDAY_LONG[day]} ${formatShortDate(date)}`}
+      >
+        <header className="flex items-center gap-3">
+          <DayMark filled={hasMeal} />
+          <h2 className={`font-extrabold ${status === 'past' ? 'text-ink-muted' : ''}`}>{WEEKDAY_LONG[day]}</h2>
+          <span className="text-sm text-ink-muted tabular-nums">{formatShortDate(date)}</span>
+          <span className="ml-auto">
+            {status === 'today' ? (
+              <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">Heute</span>
+            ) : (
+              !hasMeal && <span className="text-sm text-ink-muted">Frei</span>
+            )}
+          </span>
+        </header>
+        {children}
+      </article>
+    </li>
   )
 }
 
-function FreeDay() {
-  return (
-    <div className="flex min-h-14 items-center rounded-2xl border border-dashed border-ink/15 px-4 text-sm text-ink-muted">
-      Frei
-    </div>
-  )
-}
-
-function ShoppingEvent({ active }: { active: boolean }) {
-  const content = (
-    <>
-      <span className="flex size-8 items-center justify-center rounded-full bg-accent text-on-accent">
-        <BasketIcon className="size-4" />
-      </span>
-      <span className="flex-1 font-bold">Einkaufen</span>
-      {active && <span className="text-sm font-semibold opacity-80">Liste ›</span>}
-    </>
-  )
-  const className = 'flex min-h-14 items-center gap-3 rounded-2xl bg-primary px-4 text-on-primary'
-  return active ? (
-    <Link to="/einkauf" className={`${className} transition active:scale-[0.99]`}>
-      {content}
-    </Link>
-  ) : (
-    <div className={`${className} opacity-60`}>{content}</div>
-  )
-}
-
-function MealCard({
+function MealContent({
   item,
   recipe,
   status,
@@ -348,7 +356,7 @@ function MealCard({
   const askForRating = !cooked && status !== 'future'
 
   return (
-    <div className="rounded-3xl bg-card p-3 shadow-sm ring-1 ring-line">
+    <div className="mt-3">
       <Link
         to={`/rezepte/${recipe.id}?portionen=${item.portions}`}
         className="block rounded-2xl transition active:scale-[0.99]"
@@ -376,13 +384,7 @@ function MealCard({
           </Link>
         )}
         {!cooked && (
-          <PortionStepper
-            compact
-            value={item.portions}
-            min={MIN_PORTIONS}
-            max={MAX_PORTIONS}
-            onChange={onPortionsChange}
-          />
+          <PortionStepper compact value={item.portions} min={MIN_PORTIONS} max={MAX_PORTIONS} onChange={onPortionsChange} />
         )}
       </div>
 
