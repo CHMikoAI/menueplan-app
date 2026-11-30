@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS } from '../lib/constants'
 import type { Freshness, ProteinSource } from '../lib/types'
 import { formatQuantity, type Quantity } from '../lib/units'
-import { CheckIcon, ClockIcon, MinusIcon, PlusIcon } from './icons'
+import { CheckIcon, ClockIcon, MinusIcon, PersonIcon, PlusIcon } from './icons'
 
 /** Placeholder look per protein source until recipes have photos. */
 const TILE_STYLES: Record<ProteinSource, { className: string; emoji: string }> = {
@@ -116,17 +116,26 @@ export function SelectableRecipeCard({
   )
 }
 
-export function PortionStepper({
+/** −/+ stepper used for portions, grams and similar numbers (one look everywhere). */
+export function NumberStepper({
   value,
   onChange,
-  min = 1,
-  max = 12,
+  min,
+  max,
+  step = 1,
+  format,
+  decreaseLabel,
+  increaseLabel,
   disabled = false,
 }: {
   value: number
   onChange: (value: number) => void
-  min?: number
-  max?: number
+  min: number
+  max: number
+  step?: number
+  format: (value: number) => ReactNode
+  decreaseLabel: string
+  increaseLabel: string
   disabled?: boolean
 }) {
   const buttonClass =
@@ -136,25 +145,66 @@ export function PortionStepper({
       <button
         type="button"
         className={buttonClass}
-        onClick={() => onChange(value - 1)}
+        onClick={() => onChange(Math.max(min, value - step))}
         disabled={disabled || value <= min}
-        aria-label="Eine Portion weniger"
+        aria-label={decreaseLabel}
       >
         <MinusIcon className="size-5" />
       </button>
-      <span className="min-w-24 text-center text-sm font-bold tabular-nums" aria-live="polite">
-        {value} {value === 1 ? 'Portion' : 'Portionen'}
+      <span className="flex min-w-12 items-center justify-center gap-1 px-1 text-sm font-bold tabular-nums" aria-live="polite">
+        {format(value)}
       </span>
       <button
         type="button"
         className={buttonClass}
-        onClick={() => onChange(value + 1)}
+        onClick={() => onChange(Math.min(max, value + step))}
         disabled={disabled || value >= max}
-        aria-label="Eine Portion mehr"
+        aria-label={increaseLabel}
       >
         <PlusIcon className="size-5" />
       </button>
     </div>
+  )
+}
+
+/** Portions stepper. `compact` shows a person icon instead of the word, for narrow cards. */
+export function PortionStepper({
+  value,
+  onChange,
+  min = 1,
+  max = 12,
+  disabled = false,
+  compact = false,
+}: {
+  value: number
+  onChange: (value: number) => void
+  min?: number
+  max?: number
+  disabled?: boolean
+  compact?: boolean
+}) {
+  const label = (n: number) => `${n} ${n === 1 ? 'Portion' : 'Portionen'}`
+  return (
+    <NumberStepper
+      value={value}
+      onChange={onChange}
+      min={min}
+      max={max}
+      disabled={disabled}
+      format={(n) =>
+        compact ? (
+          <>
+            <PersonIcon className="size-4" aria-hidden="true" />
+            {n}
+            <span className="sr-only">{n === 1 ? ' Portion' : ' Portionen'}</span>
+          </>
+        ) : (
+          label(n)
+        )
+      }
+      decreaseLabel="Eine Portion weniger"
+      increaseLabel="Eine Portion mehr"
+    />
   )
 }
 

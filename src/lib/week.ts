@@ -69,3 +69,25 @@ export function formatWeekRange(weekStart: IsoDate): string {
 export function daysAfterShopping(day: Weekday, shoppingDay: Weekday): number {
   return (day - shoppingDay + 7) % 7
 }
+
+/** Monday `weeks` weeks before (negative) or after (positive) `weekStart`. */
+export function shiftWeek(weekStart: IsoDate, weeks: number): IsoDate {
+  return toIsoDate(addDays(parseIsoDate(weekStart), weeks * 7))
+}
+
+export type DayStatus = 'past' | 'today' | 'future'
+
+/** Whether a weekday of the given week lies before, on or after `today` (ISO date). */
+export function dayStatus(weekStart: IsoDate, day: Weekday, today: IsoDate): DayStatus {
+  const date = toIsoDate(dateOfWeekday(weekStart, day))
+  if (date === today) return 'today'
+  return date < today ? 'past' : 'future'
+}
+
+/** True if the timestamp falls into the week starting at `weekStart` (local time). */
+export function isInWeek(timestamp: string | Date, weekStart: IsoDate): boolean {
+  const time = new Date(timestamp).getTime()
+  const start = parseIsoDate(weekStart).getTime()
+  const end = addDays(parseIsoDate(weekStart), 7).getTime()
+  return time >= start && time < end
+}

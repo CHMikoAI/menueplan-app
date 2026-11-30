@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays,
   dateOfWeekday,
+  dayStatus,
   daysAfterShopping,
+  isInWeek,
+  shiftWeek,
   formatWeekRange,
   getPlanningWeekStart,
   isoWeekday,
@@ -59,5 +62,25 @@ describe('daysAfterShopping', () => {
   it('wraps around the weekly cycle', () => {
     expect(daysAfterShopping(1, 4)).toBe(4)
     expect(daysAfterShopping(3, 6)).toBe(4)
+  })
+})
+
+describe('calendar helpers', () => {
+  it('shifts weeks', () => {
+    expect(shiftWeek('2026-11-30', -1)).toBe('2026-11-23')
+    expect(shiftWeek('2026-12-28', 1)).toBe('2027-01-04')
+  })
+
+  it('tells past, today and future days apart', () => {
+    expect(dayStatus('2026-11-30', 1, '2026-12-02')).toBe('past')
+    expect(dayStatus('2026-11-30', 3, '2026-12-02')).toBe('today')
+    expect(dayStatus('2026-11-30', 7, '2026-12-02')).toBe('future')
+  })
+
+  it('checks if a timestamp lies in a week', () => {
+    expect(isInWeek(new Date(2026, 11, 2, 19, 30), '2026-11-30')).toBe(true)
+    expect(isInWeek(new Date(2026, 11, 6, 23, 59), '2026-11-30')).toBe(true)
+    expect(isInWeek(new Date(2026, 11, 7, 0, 0), '2026-11-30')).toBe(false)
+    expect(isInWeek(new Date(2026, 10, 29, 23, 0), '2026-11-30')).toBe(false)
   })
 })
