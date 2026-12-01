@@ -49,6 +49,10 @@ Edit `supabase/nutrition/mapping.json` to map new ingredients (BLV food id via
 `https://api.webapp.prod.blv.foodcase-services.com/BLV_WebApp_WS/webresources/BLV-api/foods?search=<name>&lang=de`).
 The BLV source note must stay visible wherever nutrition values are shown.
 
+Deployment: Vercel builds `main` automatically. `vercel.json` rewrites every path to `index.html`
+(client-side routing); without it a reload on e.g. `/woche` returns Vercel's 404 `NOT_FOUND`.
+New URLs (e.g. a Vercel domain) must be added to Supabase Auth → URL Configuration → Redirect URLs.
+
 With the Supabase MCP instead of the CLI: `apply_migration`, then rename the local file to the
 version returned by `list_migrations`, so local files and remote history stay in sync.
 Types via `generate_typescript_types`. Seed via `execute_sql` with the content of `supabase/seed.sql`.
@@ -71,6 +75,7 @@ supabase/
   nutrition.sql generated nutrition values (BLV), runs after seed.sql
   nutrition/   mapping.json (ingredient -> BLV food) and blv-snapshot.json
 scripts/       nutrition-import.mjs (no dependencies)
+vercel.json    SPA rewrite to index.html
   config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173)
 docs/SPEC.md   product spec
 ```
