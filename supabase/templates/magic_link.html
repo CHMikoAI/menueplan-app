@@ -1,0 +1,22 @@
+<div style="font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; background: #fff6e8; padding: 32px 16px; color: #0e3b2e">
+  <div style="max-width: 440px; margin: 0 auto; background: #ffffff; border-radius: 24px; padding: 32px 28px">
+    <h1 style="margin: 0 0 8px; font-size: 22px">Dein Login für Menüplan</h1>
+    <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.5">Gib diesen Code in der App ein:</p>
+    <p
+      style="margin: 0 0 24px; font-size: 34px; font-weight: 800; letter-spacing: 8px; background: #c6f432; border-radius: 16px; padding: 14px 0; text-align: center"
+    >
+      {{ .Token }}
+    </p>
+    <p style="margin: 0 0 8px; font-size: 15px; line-height: 1.5">Am Laptop geht es auch mit dem Link:</p>
+    <p style="margin: 0 0 24px">
+      <a
+        href="{{ .ConfirmationURL }}"
+        style="display: inline-block; background: #0e3b2e; color: #fff6e8; text-decoration: none; font-weight: 700; padding: 12px 20px; border-radius: 999px"
+        >Jetzt anmelden</a
+      >
+    </p>
+    <p style="margin: 0; font-size: 13px; color: #4a6a5e">
+      Code und Link sind 1 Stunde gültig. Wenn du das nicht angefordert hast, kannst du diese Mail ignorieren.
+    </p>
+  </div>
+</div>

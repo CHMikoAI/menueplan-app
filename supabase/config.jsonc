@@ -290,6 +290,14 @@
       //     "content_path": "./supabase/templates/invite.html"
       //   }
       // },
+      // Magic link mail with link and 6-digit code (the code is used in the iPhone home-screen app).
+      // The hosted project needs the same template: Dashboard -> Authentication -> Emails -> Magic Link.
+      "template": {
+        "magic_link": {
+          "subject": "Dein Login-Code für Menüplan",
+          "content_path": "./supabase/templates/magic_link.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
