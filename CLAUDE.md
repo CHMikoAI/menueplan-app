@@ -12,7 +12,7 @@ domain logic. Milestones M1–M5 are listed there; do not build ahead of the cur
 - Tailwind CSS v4 (CSS-first config in `src/index.css`, no `tailwind.config.js`)
 - React Router (`react-router`, data router in `src/router.tsx`)
 - TanStack Query for all data access (`src/data/`)
-- Supabase (`@supabase/supabase-js`): Postgres, Auth (magic link), Row Level Security
+- Supabase (`@supabase/supabase-js`): Postgres, Auth (e-mail code and magic link), Row Level Security
 - Vitest (unit tests for pure logic), ESLint (flat config, typescript-eslint)
 - TypeScript is pinned to 6.0.x because typescript-eslint does not support TS 7 yet.
 
@@ -57,6 +57,11 @@ Login: one mail with a 6-digit code (`verifyOtp`, type `email`) and a magic link
 app needs the code because it does not share its storage with Safari, where the link opens. The mail is
 `supabase/templates/magic_link.html` (`{{ .Token }}`, `{{ .ConfirmationURL }}`). The hosted project does not
 read `config.jsonc`: after every change, paste it into Dashboard → Authentication → Emails → Magic Link.
+
+Test phase without login: with `VITE_AUTO_LOGIN_EMAIL` and `VITE_AUTO_LOGIN_PASSWORD` set (Vercel, `.env.local`),
+the app signs in with that account by itself on every device (`src/auth/autoLogin.ts`); «Küche → Konto» says so
+instead of offering «Abmelden». Remove both variables and redeploy to turn the login back on. The password ends
+up in the bundle: only use a separate, auto-confirmed test account without admin rights.
 
 App icon: `public/icon.svg` is the source. `apple-touch-icon.png` (180 px) and `icon-maskable-512.png` are
 rendered from it without the corner radius and without transparency (iOS and Android apply their own mask),
