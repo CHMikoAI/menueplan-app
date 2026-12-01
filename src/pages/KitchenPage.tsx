@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AUTO_LOGIN_EMAIL } from '../auth/autoLogin'
 import { useAuth } from '../auth/useAuth'
 import { ClockIcon, CloseIcon } from '../components/icons'
 import { NumberStepper, PortionStepper, ToggleChip } from '../components/recipe'
@@ -333,6 +334,16 @@ function NutritionSourceSection() {
 
 function AccountSection() {
   const { user, signOut } = useAuth()
+  // Test phase: the app signs in by itself, signing out would only bring up the login page.
+  if (AUTO_LOGIN_EMAIL) {
+    return (
+      <Section title="Konto">
+        <p className="text-sm text-ink-muted">
+          Testphase: Login ist ausgeschaltet. Alle Geräte nutzen das Testkonto {user?.email}.
+        </p>
+      </Section>
+    )
+  }
   return (
     <Section title="Konto">
       <p className="text-sm text-ink-muted">Angemeldet als {user?.email}</p>
