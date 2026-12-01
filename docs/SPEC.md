@@ -73,7 +73,7 @@ Ziel: mind. ca. 30 g Protein pro Portion, alle Zutaten bei Coop oder Migros erh�
 
 - **M3 Kochen:** Kochmodus (Vollbild, ein Schritt pro Ansicht, vorbelegte und verstellbare Timer, mehrere parallel, Timer über den Endzeitpunkt berechnet, Bildschirm bleibt an via Screen Wake Lock, Vorschau auf den nächsten Schritt), Bewertung am Ende, Notizen pro Rezept
 - **M4 Komfort:** ~~Einstellungs-UI (Portionen, Referenzwerte, Einkaufstag, Kochtage, Tage mit wenig Zeit, Vorrat)~~ vorgezogen als Seite «Küche»; offen: Ausschlüsse, Rezeptbuch mit Tab «Favoriten», Filter, Drag & Drop zwischen Tagen mit Hinweis, wenn die Haltbarkeitsregel verletzt wird
-- **M5 Betrieb:** PWA mit Offline-Einkaufsliste (Abhaken offline in eine Warteschlange, Sync bei Verbindung), ~~Import der Schweizer Nährwertdatenbank des BLV (Quellenhinweis in der App ist Pflicht)~~ vorgezogen, Import-Skript für die Sonntagsrezepte (JSON → Supabase)
+- **M5 Betrieb:** PWA mit Offline-Einkaufsliste (Abhaken offline in eine Warteschlange, Sync bei Verbindung; ~~App-Icon und Manifest~~ vorgezogen), ~~Import der Schweizer Nährwertdatenbank des BLV (Quellenhinweis in der App ist Pflicht)~~ vorgezogen, Import-Skript für die Sonntagsrezepte (JSON → Supabase)
 - **Später:** Logins für Freunde (Registrierung öffnen), geteilte Einkaufsliste, Rezept-Import, Bewertungen automatisch in die Vorschläge einbeziehen
 
 ## Ergänzungen aus der Umsetzung
@@ -134,3 +134,9 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 - Anzeige pro Portion, radikal einfach: Kachel Protein (hervorgehoben) mit «X % Tagesbedarf», Kachel Energie (kcal) mit «Y g pro Portion» (Summe der rohen Zutaten, auf 10 g gerundet), darunter nur Fett und Kohlenhydrate. Die Unterzeilen der Kacheln bleiben einzeilig (geprüft ab 320 px Breite). Ein dezenter Textbutton «Details anzeigen» blendet die volle Tabelle (Energie in kJ, Fett, davon gesättigte Fettsäuren, Kohlenhydrate, davon Zucker, Ballaststoffe, Salz) und den Quellenvermerk ein. Jedes Rezept startet in der einfachen Ansicht. Rundung wie auf Etiketten: Energie auf 10, Gramm ab 10 g ganzzahlig, darunter auf 0.1 g, Salz auf 0.1 g.
 - Quellenvermerk BLV: in der Detailansicht jeder Nährwertkarte und dauerhaft in «Küche → Nährwerte».
 - Proteinbedarf pro Tag: `user_settings.protein_target_g` (Standard 80 g, 20 bis 300 g), in «Küche» einstellbar. Hinweis dort: 0.8 g pro kg Körpergewicht, bei viel Sport 1.2 bis 1.6 g.
+
+**Login und App auf dem iPhone**
+- Login in zwei Schritten: E-Mail, dann der 6-stellige Code aus der Mail. Die Mail enthält zusätzlich den Link, der am Laptop weiterhin funktioniert. Grund: Die App auf dem Home-Bildschirm teilt ihren Speicher nicht mit Safari, ein Link würde dort einloggen und nicht in der App.
+- Das Codefeld nimmt nur Ziffern an (auch eingefügt als «123 456»), schlägt den Code aus der Mail per iOS-Autofill vor und sendet nicht automatisch ab. «Neuen Code senden» und «Andere E-Mail» stehen als dezente Textbuttons darunter.
+- Vorlage der Mail: `supabase/templates/magic_link.html`, im Supabase-Dashboard unter Authentication → Emails → Magic Link hinterlegt (Betreff «Dein Login-Code für Menüplan»). Code und Link sind 1 Stunde gültig.
+- App-Icon und Manifest vorgezogen aus M5: Das Logo ist das Icon auf dem Home-Bildschirm (PNG, iOS rundet die Ecken selbst). Die App öffnet sich ohne Safari-Leiste und startet in der Woche. Offline-Funktionen bleiben in M5.

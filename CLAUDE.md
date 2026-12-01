@@ -53,6 +53,16 @@ Deployment: Vercel builds `main` automatically. `vercel.json` rewrites every pat
 (client-side routing); without it a reload on e.g. `/woche` returns Vercel's 404 `NOT_FOUND`.
 New URLs (e.g. a Vercel domain) must be added to Supabase Auth → URL Configuration → Redirect URLs.
 
+Login: one mail with a 6-digit code (`verifyOtp`, type `email`) and a magic link. The iPhone home-screen
+app needs the code because it does not share its storage with Safari, where the link opens. The mail is
+`supabase/templates/magic_link.html` (`{{ .Token }}`, `{{ .ConfirmationURL }}`). The hosted project does not
+read `config.jsonc`: after every change, paste it into Dashboard → Authentication → Emails → Magic Link.
+
+App icon: `public/icon.svg` is the source. `apple-touch-icon.png` (180 px) and `icon-maskable-512.png` are
+rendered from it without the corner radius and without transparency (iOS and Android apply their own mask),
+`icon-192.png` and `icon-512.png` as they are. Re-render all four when the logo changes.
+`manifest.webmanifest` is generated from `APP_NAME` in `vite.config.ts`.
+
 With the Supabase MCP instead of the CLI: `apply_migration`, then rename the local file to the
 version returned by `list_migrations`, so local files and remote history stay in sync.
 Types via `generate_typescript_types`. Seed via `execute_sql` with the content of `supabase/seed.sql`.
@@ -64,7 +74,7 @@ src/
   lib/         pure, framework-free logic + *.test.ts (allocation, scaling, nutrition, shopping list, week, timers)
   data/        Supabase client, TanStack Query hooks (one file per area)
   cooking/     cooking mode: session hook (localStorage), timers UI, wake lock, Web Audio alarm
-  auth/        session context, magic link
+  auth/        session context (login page: pages/LoginPage.tsx, code + magic link)
   components/  shared UI (AppShell, TabBar, ui.tsx primitives, icons, recipe/step building blocks, RatingPicker)
   pages/       one component per route
   types/       database.ts is generated, never edit by hand
@@ -74,9 +84,11 @@ supabase/
   seed.sql     ingredients, recipes, weekly suggestions (idempotent, fixed UUIDs)
   nutrition.sql generated nutrition values (BLV), runs after seed.sql
   nutrition/   mapping.json (ingredient -> BLV food) and blv-snapshot.json
+  templates/   magic_link.html (login mail, also pasted into the dashboard)
+  config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173, login mail)
+public/        icon.svg (logo) and the PNG app icons rendered from it
 scripts/       nutrition-import.mjs (no dependencies)
 vercel.json    SPA rewrite to index.html
-  config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173)
 docs/SPEC.md   product spec
 ```
 
