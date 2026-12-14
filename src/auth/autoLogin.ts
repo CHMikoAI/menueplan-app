@@ -16,15 +16,12 @@ let signingIn: Promise<Session | null> | null = null
 
 /**
  * The session to start with: the current one if the login is on or it already belongs to the test
- * account, otherwise a fresh sign-in with the test account (once per page load).
+ * account, otherwise a fresh sign-in with the test account (once per page load, null if it fails).
  */
 export function withAutoLogin(current: Session | null): Promise<Session | null> {
   if (!email || !password || current?.user.email?.toLowerCase() === email) return Promise.resolve(current)
   signingIn ??= supabase.auth.signInWithPassword({ email, password }).then(({ data, error }) => {
-    if (error) {
-      console.error('Automatische Anmeldung fehlgeschlagen:', error.message)
-      return current
-    }
+    if (error) console.error('Automatische Anmeldung fehlgeschlagen:', error.message)
     return data.session
   })
   return signingIn

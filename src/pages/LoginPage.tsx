@@ -1,5 +1,4 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { AUTO_LOGIN_EMAIL } from '../auth/autoLogin'
 import { Button, Card } from '../components/ui'
 import { APP_NAME } from '../config'
 import { supabase } from '../data/supabase'
@@ -58,12 +57,7 @@ export function LoginPage() {
   const [pending, setPending] = useState<Pending>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(() => {
     const linkError = readLinkError()
-    if (linkError) return { tone: 'error', text: linkError }
-    // In the test phase this page only shows up when the automatic sign-in failed.
-    if (AUTO_LOGIN_EMAIL) {
-      return { tone: 'error', text: 'Die automatische Anmeldung hat nicht geklappt. Lade die Seite neu oder prüfe die Zugangsdaten in Vercel.' }
-    }
-    return null
+    return linkError ? { tone: 'error', text: linkError } : null
   })
   const hintId = useId()
 

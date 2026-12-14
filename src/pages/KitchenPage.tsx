@@ -338,9 +338,7 @@ function AccountSection() {
   if (AUTO_LOGIN_EMAIL) {
     return (
       <Section title="Konto">
-        <p className="text-sm text-ink-muted">
-          Testphase: Login ist ausgeschaltet. Alle Geräte nutzen das Testkonto {user?.email}.
-        </p>
+        <p className="text-sm text-ink-muted">Testphase ohne Login: Alle Geräte teilen dieselben Daten.</p>
       </Section>
     )
   }
