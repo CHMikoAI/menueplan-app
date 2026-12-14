@@ -86,15 +86,16 @@ function PlanWizard({
   const [selected, setSelected] = useState<string[]>(() =>
     (existingPlan?.items ?? []).map((i) => i.recipe_id).filter((id) => suggestions.recipeIds.includes(id)),
   )
-  // Prefilled from the settings (or the existing plan) and changeable for this week only.
+  // Decided every week: empty for a new plan, the days of the plan when it is changed.
   const [cookingDays, setCookingDays] = useState<Weekday[]>(() =>
-    existingPlan ? [...new Set(existingPlan.items.map((i) => i.day))] : settings.cooking_days,
+    existingPlan ? [...new Set(existingPlan.items.map((i) => i.day))] : [],
   )
-  const [shortDays, setShortDays] = useState<Weekday[]>(() => settings.short_days)
+  const [shortDays, setShortDays] = useState<Weekday[]>([])
 
   const activeShortDays = shortDays.filter((d) => cookingDays.includes(d))
   const sortedCookingDays = [...cookingDays].sort((a, b) => a - b)
-  const tooMany = selected.length > cookingDays.length
+  const missingDays = Math.max(0, selected.length - cookingDays.length)
+  const moreThanWeekdays = selected.length > WEEKDAYS.length
 
   function goTo(next: Step) {
     setStep(next)
@@ -182,7 +183,9 @@ function PlanWizard({
         <h2 id="cooking-days" className="font-bold">
           An welchen Tagen kochst du?
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">Vorausgefüllt aus deinen Einstellungen, gilt nur für diese Woche.</p>
+        <p className="mt-1 text-sm text-ink-muted">
+          Wähle mindestens {selected.length} {selected.length === 1 ? 'Tag' : 'Tage'}, einen pro Rezept.
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {WEEKDAYS.map((day) => (
             <ToggleChip
@@ -222,13 +225,10 @@ function PlanWizard({
         )}
       </section>
 
-      {tooMany && (
+      {moreThanWeekdays && (
         <div className="mb-6">
-          <Notice tone="warning" title="Mehr Rezepte als Kochtage">
-            <p>
-              Du hast {selected.length} Rezepte gewählt, aber {cookingDays.length === 1 ? 'nur 1 Kochtag' : `nur ${cookingDays.length} Kochtage`}.
-              Wähle einen weiteren Kochtag oder entferne ein Rezept.
-            </p>
+          <Notice tone="warning" title="Mehr Rezepte als Wochentage">
+            <p>Du hast {selected.length} Rezepte gewählt, die Woche hat aber nur 7 Tage.</p>
             <Button variant="secondary" className="mt-3" onClick={() => goTo('recipes')}>
               Auswahl anpassen
             </Button>
@@ -245,11 +245,19 @@ function PlanWizard({
       )}
 
       <StickyActions>
-        <span className="text-sm font-semibold">
-          {selected.length} {selected.length === 1 ? 'Rezept' : 'Rezepte'} · {cookingDays.length}{' '}
-          {cookingDays.length === 1 ? 'Kochtag' : 'Kochtage'}
+        <span className="text-sm font-semibold" aria-live="polite">
+          {moreThanWeekdays
+            ? 'Zu viele Rezepte'
+            : missingDays > 0
+              ? `Noch ${missingDays} ${missingDays === 1 ? 'Tag' : 'Tage'} wählen`
+              : `${selected.length} ${selected.length === 1 ? 'Rezept' : 'Rezepte'} · ${cookingDays.length} ${
+                  cookingDays.length === 1 ? 'Kochtag' : 'Kochtage'
+                }`}
         </span>
-        <Button onClick={() => void createPlan()} disabled={tooMany || cookingDays.length === 0 || save.isPending}>
+        <Button
+          onClick={() => void createPlan()}
+          disabled={moreThanWeekdays || missingDays > 0 || cookingDays.length === 0 || save.isPending}
+        >
           {save.isPending ? 'Wird erstellt …' : 'Plan erstellen'}
         </Button>
       </StickyActions>
