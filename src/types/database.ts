@@ -571,6 +571,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      keep_alive: { Args: Record<PropertyKey, never>; Returns: boolean }
       save_meal_plan: {
         Args: { p_items: Json; p_week_start: string }
         Returns: string
