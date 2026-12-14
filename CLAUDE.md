@@ -66,6 +66,9 @@ up in the bundle: only use a separate, auto-confirmed test account without admin
 
 The free Supabase project pauses after a week without requests (status `INACTIVE`, the app cannot connect).
 Restore it in the dashboard or with the MCP tool `restore_project`; it takes a few minutes.
+To prevent that, a daily Vercel Cron job (`vercel.json`, 04:17 UTC) calls `api/keep-alive.ts`, which calls
+`public.keep_alive()` with the publishable key (anon may execute only this function, no table). It cannot wake
+a project that is already paused. Check its runs in Vercel → Settings → Cron Jobs or the function logs.
 
 App icon: `public/icon.svg` is the source. `apple-touch-icon.png` (180 px) and `icon-maskable-512.png` are
 rendered from it without the corner radius and without transparency (iOS and Android apply their own mask),
@@ -97,7 +100,8 @@ supabase/
   config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173, login mail)
 public/        icon.svg (logo) and the PNG app icons rendered from it
 scripts/       nutrition-import.mjs (no dependencies)
-vercel.json    SPA rewrite to index.html
+api/           keep-alive.ts: Vercel Function for the daily keep-alive cron (the only server code)
+vercel.json    SPA rewrite to index.html (functions under /api take precedence), daily keep-alive cron
 docs/SPEC.md   product spec
 ```
 
