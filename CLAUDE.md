@@ -60,8 +60,12 @@ read `config.jsonc`: after every change, paste it into Dashboard → Authenticat
 
 Test phase without login: with `VITE_AUTO_LOGIN_EMAIL` and `VITE_AUTO_LOGIN_PASSWORD` set (Vercel, `.env.local`),
 the app signs in with that account by itself on every device (`src/auth/autoLogin.ts`); «Küche → Konto» says so
-instead of offering «Abmelden». Remove both variables and redeploy to turn the login back on. The password ends
+instead of offering «Abmelden». If that sign-in fails (offline, paused database), the app shows a retry screen,
+never the login page. Remove both variables and redeploy to turn the login back on. The password ends
 up in the bundle: only use a separate, auto-confirmed test account without admin rights.
+
+The free Supabase project pauses after a week without requests (status `INACTIVE`, the app cannot connect).
+Restore it in the dashboard or with the MCP tool `restore_project`; it takes a few minutes.
 
 App icon: `public/icon.svg` is the source. `apple-touch-icon.png` (180 px) and `icon-maskable-512.png` are
 rendered from it without the corner radius and without transparency (iOS and Android apply their own mask),
