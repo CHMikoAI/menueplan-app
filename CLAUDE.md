@@ -59,7 +59,7 @@ app needs the code because it does not share its storage with Safari, where the 
 read `config.jsonc`: after every change, paste it into Dashboard → Authentication → Emails → Magic Link.
 
 Test phase without login: with `VITE_AUTO_LOGIN_EMAIL` and `VITE_AUTO_LOGIN_PASSWORD` set (Vercel, `.env.local`),
-the app signs in with that account by itself on every device (`src/auth/autoLogin.ts`); «Küche → Konto» says so
+the app signs in with that account by itself on every device (`src/auth/autoLogin.ts`); «Profil → Konto» says so
 instead of offering «Abmelden». If that sign-in fails (offline, paused database), the app shows a retry screen,
 never the login page. Remove both variables and redeploy to turn the login back on. The password ends
 up in the bundle: only use a separate, auto-confirmed test account without admin rights.
