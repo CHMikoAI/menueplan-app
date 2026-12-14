@@ -1,24 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useUserId } from '../auth/useAuth'
+import type { ReferenceAmounts } from '../lib/references'
+import type { ReferenceType, Weekday } from '../lib/types'
 import { isWeekday } from '../lib/week'
-import type { Category, SideType, Weekday } from '../lib/types'
 import type { Tables } from '../types/database'
 import { supabase } from './supabase'
 
-export type UserSettings = Omit<Tables<'user_settings'>, 'shopping_day' | 'cooking_days' | 'short_days'> & {
-  shopping_day: Weekday
-  cooking_days: Weekday[]
-  short_days: Weekday[]
-}
+export type { ReferenceAmounts }
 
-function normalizeSettings(row: Tables<'user_settings'>): UserSettings {
-  const days = (values: number[]) => values.filter(isWeekday).sort((a, b) => a - b)
-  return {
-    ...row,
-    shopping_day: isWeekday(row.shopping_day) ? row.shopping_day : 1,
-    cooking_days: days(row.cooking_days),
-    short_days: days(row.short_days),
-  }
+const SETTINGS_COLUMNS = 'user_id, default_portions, shopping_day, body_weight_kg, activity_level, protein_target_g'
+
+type SettingsRow = Pick<
+  Tables<'user_settings'>,
+  'user_id' | 'default_portions' | 'shopping_day' | 'body_weight_kg' | 'activity_level' | 'protein_target_g'
+>
+
+export type UserSettings = Omit<SettingsRow, 'shopping_day'> & { shopping_day: Weekday }
+
+function normalizeSettings(row: SettingsRow): UserSettings {
+  return { ...row, shopping_day: isWeekday(row.shopping_day) ? row.shopping_day : 1 }
 }
 
 /**
@@ -27,7 +27,7 @@ function normalizeSettings(row: Tables<'user_settings'>): UserSettings {
  * column defaults, together with the default pantry.
  */
 async function fetchOrCreateSettings(userId: string): Promise<UserSettings> {
-  const { data, error } = await supabase.from('user_settings').select('*').maybeSingle()
+  const { data, error } = await supabase.from('user_settings').select(SETTINGS_COLUMNS).maybeSingle()
   if (error) throw error
   if (data) return normalizeSettings(data)
 
@@ -49,7 +49,7 @@ async function fetchOrCreateSettings(userId: string): Promise<UserSettings> {
     if (insertError) throw insertError
   }
 
-  const { data: created, error: reloadError } = await supabase.from('user_settings').select('*').single()
+  const { data: created, error: reloadError } = await supabase.from('user_settings').select(SETTINGS_COLUMNS).single()
   if (reloadError) throw reloadError
   return normalizeSettings(created)
 }
@@ -67,7 +67,7 @@ export function useUserSettings() {
 }
 
 export type SettingsPatch = Partial<
-  Pick<UserSettings, 'default_portions' | 'protein_target_g' | 'shopping_day' | 'cooking_days' | 'short_days'>
+  Pick<UserSettings, 'default_portions' | 'shopping_day' | 'body_weight_kg' | 'activity_level' | 'protein_target_g'>
 >
 
 /** Saves preference changes immediately (optimistic). */
@@ -77,6 +77,7 @@ export function useUpdateSettings() {
   const key = settingsKey(userId)
 
   return useMutation({
+    mutationKey: ['update_settings'],
     mutationFn: async (patch: SettingsPatch) => {
       const { error } = await supabase.from('user_settings').update(patch).eq('user_id', userId)
       if (error) throw error
@@ -88,7 +89,12 @@ export function useUpdateSettings() {
       return { previous }
     },
     onError: (_error, _patch, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    // Refetch only after the last of several quick changes, so an older answer cannot overwrite a newer one.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: ['update_settings'] }) === 1) {
+        return queryClient.invalidateQueries({ queryKey: key })
+      }
+    },
   })
 }
 
@@ -110,92 +116,59 @@ export function usePantry() {
   })
 }
 
-export type ReferenceAmounts = Partial<Record<SideType, number>>
-
+/** The user's own reference amounts; types without a row use the standard (src/lib/references.ts). */
 export function useReferenceAmounts() {
   const userId = useUserId()
   return useQuery({
     queryKey: referencesKey(userId),
     queryFn: async (): Promise<ReferenceAmounts> => {
-      const { data, error } = await supabase.from('user_reference_amounts').select('side_type, grams_per_portion')
+      const { data, error } = await supabase.from('user_reference_amounts').select('reference_type, grams_per_portion')
       if (error) throw error
-      return Object.fromEntries(data.map((r) => [r.side_type, r.grams_per_portion]))
+      return Object.fromEntries(data.map((r) => [r.reference_type, r.grams_per_portion]))
     },
   })
 }
 
-export type IngredientOption = { id: string; name: string; category: Category }
-
-/** All ingredients, e.g. to add items to the pantry. */
-export function useIngredients() {
-  return useQuery({
-    queryKey: ['ingredients'],
-    staleTime: 10 * 60_000,
-    queryFn: async (): Promise<IngredientOption[]> => {
-      const { data, error } = await supabase.from('ingredients').select('id, name, category').order('name')
-      if (error) throw error
-      return data
-    },
-  })
-}
-
-export function useTogglePantryItem() {
-  const userId = useUserId()
-  const queryClient = useQueryClient()
-  const key = pantryKey(userId)
-
-  return useMutation({
-    mutationFn: async ({ ingredient, inPantry }: { ingredient: IngredientOption; inPantry: boolean }) => {
-      const { error } = inPantry
-        ? await supabase
-            .from('user_pantry')
-            .upsert({ user_id: userId, ingredient_id: ingredient.id }, { onConflict: 'user_id,ingredient_id', ignoreDuplicates: true })
-        : await supabase.from('user_pantry').delete().eq('user_id', userId).eq('ingredient_id', ingredient.id)
-      if (error) throw error
-    },
-    onMutate: async ({ ingredient, inPantry }) => {
-      await queryClient.cancelQueries({ queryKey: key })
-      const previous = queryClient.getQueryData<PantryEntry[]>(key)
-      queryClient.setQueryData<PantryEntry[]>(key, (entries = []) => {
-        const rest = entries.filter((e) => e.ingredient_id !== ingredient.id)
-        const next = inPantry ? [...rest, { ingredient_id: ingredient.id, name: ingredient.name }] : rest
-        return next.sort((a, b) => a.name.localeCompare(b.name, 'de-CH'))
-      })
-      return { previous }
-    },
-    onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
-  })
-}
-
-/** Sets the grams per portion for a side dish; null removes it (recipe value applies again). */
+/** Sets the grams per portion for a reference type; null removes the own value (the standard applies again). */
 export function useSetReferenceAmount() {
   const userId = useUserId()
   const queryClient = useQueryClient()
   const key = referencesKey(userId)
 
   return useMutation({
-    mutationFn: async ({ sideType, grams }: { sideType: SideType; grams: number | null }) => {
+    mutationKey: ['set_reference_amount'],
+    mutationFn: async ({ referenceType, grams }: { referenceType: ReferenceType; grams: number | null }) => {
       const { error } =
         grams === null
-          ? await supabase.from('user_reference_amounts').delete().eq('user_id', userId).eq('side_type', sideType)
+          ? await supabase
+              .from('user_reference_amounts')
+              .delete()
+              .eq('user_id', userId)
+              .eq('reference_type', referenceType)
           : await supabase
               .from('user_reference_amounts')
-              .upsert({ user_id: userId, side_type: sideType, grams_per_portion: grams }, { onConflict: 'user_id,side_type' })
+              .upsert(
+                { user_id: userId, reference_type: referenceType, grams_per_portion: grams },
+                { onConflict: 'user_id,reference_type' },
+              )
       if (error) throw error
     },
-    onMutate: async ({ sideType, grams }) => {
+    onMutate: async ({ referenceType, grams }) => {
       await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData<ReferenceAmounts>(key)
       queryClient.setQueryData<ReferenceAmounts>(key, (current = {}) => {
         const next = { ...current }
-        if (grams === null) delete next[sideType]
-        else next[sideType] = grams
+        if (grams === null) delete next[referenceType]
+        else next[referenceType] = grams
         return next
       })
       return { previous }
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: ['set_reference_amount'] }) === 1) {
+        return queryClient.invalidateQueries({ queryKey: key })
+      }
+    },
   })
 }

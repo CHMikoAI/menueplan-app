@@ -203,15 +203,6 @@ export function ClocheIcon(props: IconProps) {
   )
 }
 
-export function ChefHatIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M7 14.5V20h10v-5.5" />
-      <path d="M7 14.5a4 4 0 0 1-.8-7.9A5 5 0 0 1 12 3a5 5 0 0 1 5.8 3.6A4 4 0 0 1 17 14.5H7ZM7 17h10" />
-    </Svg>
-  )
-}
-
 export function PersonIcon(props: IconProps) {
   return (
     <Svg {...props}>

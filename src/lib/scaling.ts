@@ -1,25 +1,25 @@
-import type { SideType, Unit } from './types'
+import { referenceGrams, type ReferenceAmounts } from './references'
+import type { ReferenceType, Unit } from './types'
 import { roundAmount, toBaseUnit, type Quantity } from './units'
 
-/** Grams per portion for side dishes (user_reference_amounts). */
-export type ReferenceAmounts = Partial<Record<SideType, number>>
+export type { ReferenceAmounts }
 
 export type ScalableLine = {
   amount: number
   unit: Unit
-  side_type: SideType | null
+  reference_type: ReferenceType | null
 }
 
-/** Unrounded scaled quantity of a line (side dish with reference: reference × portions, in g). */
+/** Unrounded scaled quantity of a line (line with a reference type: reference × portions, in g). */
 export function rawScaledQuantity(
   line: ScalableLine,
   portions: number,
   basePortions: number,
   referenceAmounts: ReferenceAmounts = {},
 ): Quantity {
-  if (line.side_type) {
-    const reference = referenceAmounts[line.side_type]
-    if (reference !== undefined && reference > 0) return { amount: reference * portions, unit: 'g' }
+  if (line.reference_type) {
+    const grams = referenceGrams(line.reference_type, referenceAmounts)
+    if (grams !== null) return { amount: grams * portions, unit: 'g' }
   }
   const base = toBaseUnit(line.amount, line.unit)
   const factor = basePortions > 0 ? portions / basePortions : 1
@@ -28,7 +28,7 @@ export function rawScaledQuantity(
 
 /**
  * Scales one recipe line to the wanted number of portions (docs/SPEC.md, «Mengen»):
- * - side dish with a user reference amount: reference × portions, in g
+ * - line with a reference type: reference (own value or standard) × portions, in g
  * - everything else: amount × portions / base_portions
  * The result is rounded per unit.
  */

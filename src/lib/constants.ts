@@ -1,4 +1,4 @@
-import type { Category, Freshness, ProteinSource, Rating, SideType, StepAction, Unit, Weekday } from './types'
+import type { Category, Freshness, ProteinSource, Rating, StepAction, Unit, Weekday } from './types'
 
 /** Rule 1 (hard): `frisch` recipes at most this many days after the shopping day. See docs/SPEC.md. */
 export const FRESH_MAX_DAYS_AFTER_SHOPPING = 2
@@ -75,23 +75,6 @@ export const STEP_ACTION_LABELS: Record<StepAction, string> = {
   wuerzen: 'Würzen',
   auftauen: 'Auftauen',
   anrichten: 'Anrichten',
-}
-
-/** Starting values (g per portion, uncooked) when a side dish reference is set for the first time. */
-export const SIDE_TYPE_DEFAULT_GRAMS: Record<SideType, number> = {
-  reis: 75,
-  pasta: 90,
-  quinoa: 70,
-  kartoffeln: 250,
-  couscous: 70,
-}
-
-export const SIDE_TYPE_LABELS: Record<SideType, string> = {
-  reis: 'Reis',
-  pasta: 'Pasta',
-  quinoa: 'Quinoa',
-  kartoffeln: 'Kartoffeln',
-  couscous: 'Couscous',
 }
 
 export const UNIT_LABELS: Record<Unit, string> = {

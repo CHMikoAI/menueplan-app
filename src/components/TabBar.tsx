@@ -1,6 +1,6 @@
 import type { ComponentType, SVGProps } from 'react'
 import { NavLink } from 'react-router'
-import { BasketIcon, BookIcon, CalendarIcon, ChefHatIcon } from './icons'
+import { BasketIcon, BookIcon, CalendarIcon, PersonIcon } from './icons'
 
 type Tab = { to: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -8,7 +8,7 @@ const TABS: Tab[] = [
   { to: '/woche', label: 'Woche', Icon: CalendarIcon },
   { to: '/einkauf', label: 'Einkauf', Icon: BasketIcon },
   { to: '/rezepte', label: 'Rezepte', Icon: BookIcon },
-  { to: '/kueche', label: 'Küche', Icon: ChefHatIcon },
+  { to: '/profil', label: 'Profil', Icon: PersonIcon },
 ]
 
 export function TabBar() {

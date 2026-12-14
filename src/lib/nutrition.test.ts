@@ -9,7 +9,7 @@ import {
   type NutritionFacts,
 } from './nutrition'
 import { scaleLines } from './scaling'
-import type { SideType, Unit } from './types'
+import type { ReferenceType, Unit } from './types'
 
 function facts(partial: Partial<NutritionFacts>): NutritionFacts {
   return {
@@ -92,9 +92,9 @@ describe('nutritionPerPortion', () => {
   })
 
   it('uses the scaled amounts, so per-portion values stay stable when scaling', () => {
-    type Line = { amount: number; unit: Unit; side_type: SideType | null; ingredient: NutritionFacts }
+    type Line = { amount: number; unit: Unit; reference_type: ReferenceType | null; ingredient: NutritionFacts }
     const lines: Line[] = [
-      { amount: 260, unit: 'g', side_type: null, ingredient: facts({ kcal_per_100g: 200, protein_per_100g: 20 }) },
+      { amount: 260, unit: 'g', reference_type: null, ingredient: facts({ kcal_per_100g: 200, protein_per_100g: 20 }) },
     ]
     expect(nutritionPerPortion(scaleLines(lines, 2, 2), 2).perPortion.protein).toBeCloseTo(26)
     expect(nutritionPerPortion(scaleLines(lines, 4, 2), 4).perPortion.protein).toBeCloseTo(26)

@@ -1,9 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { CookingPage } from './pages/CookingPage'
-import { KitchenPage } from './pages/KitchenPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlanWizardPage } from './pages/PlanWizardPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { RecipeDetailPage } from './pages/RecipeDetailPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingPage } from './pages/ShoppingPage'
@@ -20,8 +20,10 @@ export const router = createBrowserRouter([
       { path: 'einkauf', element: <ShoppingPage /> },
       { path: 'rezepte', element: <RecipesPage /> },
       { path: 'rezepte/:id', element: <RecipeDetailPage /> },
-      { path: 'kueche', element: <KitchenPage /> },
-      { path: 'einstellungen', element: <Navigate to="/kueche" replace /> },
+      { path: 'profil', element: <ProfilePage /> },
+      // Earlier names of the profile tab.
+      { path: 'kueche', element: <Navigate to="/profil" replace /> },
+      { path: 'einstellungen', element: <Navigate to="/profil" replace /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

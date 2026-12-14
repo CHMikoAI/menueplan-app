@@ -24,11 +24,11 @@ const ofenlachs: PlannedRecipe = {
     title: 'Ofenlachs',
     base_portions: 2,
     lines: [
-      { ingredient: lachs, amount: 260, unit: 'g', side_type: null },
-      { ingredient: kartoffeln, amount: 1, unit: 'kg', side_type: 'kartoffeln' },
-      { ingredient: knoblauch, amount: 2, unit: 'stk', side_type: null },
-      { ingredient: oel, amount: 2, unit: 'el', side_type: null },
-      { ingredient: milch, amount: 0.25, unit: 'l', side_type: null },
+      { ingredient: lachs, amount: 260, unit: 'g', reference_type: null },
+      { ingredient: kartoffeln, amount: 1, unit: 'kg', reference_type: null },
+      { ingredient: knoblauch, amount: 2, unit: 'stk', reference_type: null },
+      { ingredient: oel, amount: 2, unit: 'el', reference_type: null },
+      { ingredient: milch, amount: 0.25, unit: 'l', reference_type: null },
     ],
   },
 }
@@ -41,12 +41,12 @@ const chili: PlannedRecipe = {
     title: 'Chili',
     base_portions: 2,
     lines: [
-      { ingredient: zwiebeln, amount: 1, unit: 'stk', side_type: null },
-      { ingredient: knoblauch, amount: 2, unit: 'stk', side_type: null },
-      { ingredient: kartoffeln, amount: 300, unit: 'g', side_type: null },
-      { ingredient: reis, amount: 120, unit: 'g', side_type: 'reis' },
-      { ingredient: oel, amount: 1, unit: 'el', side_type: null },
-      { ingredient: milch, amount: 200, unit: 'ml', side_type: null },
+      { ingredient: zwiebeln, amount: 1, unit: 'stk', reference_type: null },
+      { ingredient: knoblauch, amount: 2, unit: 'stk', reference_type: null },
+      { ingredient: kartoffeln, amount: 300, unit: 'g', reference_type: null },
+      { ingredient: reis, amount: 120, unit: 'g', reference_type: 'reis' },
+      { ingredient: oel, amount: 1, unit: 'el', reference_type: null },
+      { ingredient: milch, amount: 200, unit: 'ml', reference_type: null },
     ],
   },
 }
@@ -59,8 +59,8 @@ const pasta: PlannedRecipe = {
     title: 'Pasta',
     base_portions: 2,
     lines: [
-      { ingredient: zwiebeln, amount: 100, unit: 'g', side_type: null },
-      { ingredient: crevetten, amount: 250, unit: 'g', side_type: null },
+      { ingredient: zwiebeln, amount: 100, unit: 'g', reference_type: null },
+      { ingredient: crevetten, amount: 250, unit: 'g', reference_type: null },
     ],
   },
 }
@@ -98,9 +98,9 @@ describe('buildShoppingList', () => {
     expect(findItem(list, 'zwiebeln:g')?.quantity).toEqual({ amount: 100, unit: 'g' })
   })
 
-  it('uses reference amounts for side dishes', () => {
-    const list = build([chili], [], { reis: 70 })
-    expect(findItem(list, 'reis:g')?.quantity).toEqual({ amount: 210, unit: 'g' })
+  it('uses the reference amount for tagged lines: own value, otherwise the standard', () => {
+    expect(findItem(build([chili], [], { reis: 70 }), 'reis:g')?.quantity).toEqual({ amount: 210, unit: 'g' })
+    expect(findItem(build([chili]), 'reis:g')?.quantity).toEqual({ amount: 225, unit: 'g' })
   })
 
   it('moves pantry ingredients to their own collapsed group', () => {

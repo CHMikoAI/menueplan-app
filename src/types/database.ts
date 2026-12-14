@@ -36,6 +36,7 @@ export type Database = {
           saturated_fat_per_100g: number
           sugar_per_100g: number
         }
+        ComputedFields: never
         Insert: {
           blv_id?: number | null
           blv_name?: string | null
@@ -89,6 +90,7 @@ export type Database = {
           label: string
           plan_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: Database["public"]["Enums"]["ingredient_category"]
           checked?: boolean
@@ -124,6 +126,7 @@ export type Database = {
           portions: number
           recipe_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day: number
@@ -165,6 +168,7 @@ export type Database = {
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -188,6 +192,7 @@ export type Database = {
           id: string
           is_admin: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -209,6 +214,7 @@ export type Database = {
           recipe_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cooked_at?: string
           rating: Database["public"]["Enums"]["rating_value"]
@@ -239,9 +245,11 @@ export type Database = {
           note: string | null
           position: number
           recipe_id: string
+          reference_type: Database["public"]["Enums"]["reference_type"] | null
           side_type: Database["public"]["Enums"]["side_type"] | null
           unit: Database["public"]["Enums"]["unit"]
         }
+        ComputedFields: never
         Insert: {
           amount: number
           id?: string
@@ -249,6 +257,7 @@ export type Database = {
           note?: string | null
           position?: number
           recipe_id: string
+          reference_type?: Database["public"]["Enums"]["reference_type"] | null
           side_type?: Database["public"]["Enums"]["side_type"] | null
           unit: Database["public"]["Enums"]["unit"]
         }
@@ -259,6 +268,7 @@ export type Database = {
           note?: string | null
           position?: number
           recipe_id?: string
+          reference_type?: Database["public"]["Enums"]["reference_type"] | null
           side_type?: Database["public"]["Enums"]["side_type"] | null
           unit?: Database["public"]["Enums"]["unit"]
         }
@@ -286,6 +296,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           note: string
           recipe_id: string
@@ -314,6 +325,7 @@ export type Database = {
           share: number
           step_id: string
         }
+        ComputedFields: never
         Insert: {
           recipe_ingredient_id: string
           share?: number
@@ -351,6 +363,7 @@ export type Database = {
           timer_seconds: number | null
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           action?: Database["public"]["Enums"]["step_action"] | null
           content: string
@@ -394,6 +407,7 @@ export type Database = {
           title: string
           total_minutes: number
         }
+        ComputedFields: never
         Insert: {
           active_minutes: number
           base_portions?: number
@@ -430,6 +444,7 @@ export type Database = {
           item_key: string
           plan_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_at?: string
           item_key: string
@@ -455,6 +470,7 @@ export type Database = {
           ingredient_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ingredient_id: string
           user_id?: string
@@ -476,47 +492,58 @@ export type Database = {
       user_reference_amounts: {
         Row: {
           grams_per_portion: number
-          side_type: Database["public"]["Enums"]["side_type"]
+          reference_type: Database["public"]["Enums"]["reference_type"]
+          side_type: Database["public"]["Enums"]["side_type"] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           grams_per_portion: number
-          side_type: Database["public"]["Enums"]["side_type"]
+          reference_type: Database["public"]["Enums"]["reference_type"]
+          side_type?: Database["public"]["Enums"]["side_type"] | null
           user_id?: string
         }
         Update: {
           grams_per_portion?: number
-          side_type?: Database["public"]["Enums"]["side_type"]
+          reference_type?: Database["public"]["Enums"]["reference_type"]
+          side_type?: Database["public"]["Enums"]["side_type"] | null
           user_id?: string
         }
         Relationships: []
       }
       user_settings: {
         Row: {
+          activity_level: Database["public"]["Enums"]["activity_level"]
+          body_weight_kg: number | null
           cooking_days: number[]
           default_portions: number
           excluded_tags: string[]
-          protein_target_g: number
+          protein_target_g: number | null
           shopping_day: number
           short_days: number[]
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
+          activity_level?: Database["public"]["Enums"]["activity_level"]
+          body_weight_kg?: number | null
           cooking_days?: number[]
           default_portions?: number
           excluded_tags?: string[]
-          protein_target_g?: number
+          protein_target_g?: number | null
           shopping_day?: number
           short_days?: number[]
           updated_at?: string
           user_id?: string
         }
         Update: {
+          activity_level?: Database["public"]["Enums"]["activity_level"]
+          body_weight_kg?: number | null
           cooking_days?: number[]
           default_portions?: number
           excluded_tags?: string[]
-          protein_target_g?: number
+          protein_target_g?: number | null
           shopping_day?: number
           short_days?: number[]
           updated_at?: string
@@ -530,6 +557,7 @@ export type Database = {
           recipe_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           position: number
           recipe_id: string
@@ -561,6 +589,7 @@ export type Database = {
       }
     }
     Enums: {
+      activity_level: "normal" | "sport"
       freshness: "frisch" | "robust"
       ingredient_category:
         | "gemuese_fruechte"
@@ -579,6 +608,15 @@ export type Database = {
         | "huelsenfruechte"
         | "eier_milch"
       rating_value: "nie_wieder" | "gut" | "favorit"
+      reference_type:
+        | "pasta_hauptgang"
+        | "pasta_beilage"
+        | "reis"
+        | "kartoffeln"
+        | "couscous_quinoa"
+        | "hackfleisch"
+        | "fleisch"
+        | "fisch"
       side_type: "reis" | "pasta" | "quinoa" | "kartoffeln" | "couscous"
       step_action:
         | "ofen"
@@ -717,6 +755,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      activity_level: ["normal", "sport"],
       freshness: ["frisch", "robust"],
       ingredient_category: [
         "gemuese_fruechte",
@@ -737,6 +776,16 @@ export const Constants = {
         "eier_milch",
       ],
       rating_value: ["nie_wieder", "gut", "favorit"],
+      reference_type: [
+        "pasta_hauptgang",
+        "pasta_beilage",
+        "reis",
+        "kartoffeln",
+        "couscous_quinoa",
+        "hackfleisch",
+        "fleisch",
+        "fisch",
+      ],
       side_type: ["reis", "pasta", "quinoa", "kartoffeln", "couscous"],
       step_action: [
         "ofen",

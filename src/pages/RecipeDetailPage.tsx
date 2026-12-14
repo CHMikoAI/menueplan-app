@@ -14,6 +14,7 @@ import { useRecipeMap, type Recipe } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
 import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS, ratingOption } from '../lib/constants'
 import { nutritionPerPortion } from '../lib/nutrition'
+import { dailyProteinTarget } from '../lib/protein'
 import { scaleLines, scaleStepLines } from '../lib/scaling'
 import { formatDuration } from '../lib/timers'
 import { formatDate } from '../lib/week'
@@ -59,7 +60,7 @@ export function RecipeDetailPage() {
       recipe={recipe}
       initialPortions={parsePortions(searchParams.get('portionen')) ?? settings.data.default_portions}
       references={references.data}
-      proteinTarget={settings.data.protein_target_g}
+      proteinTarget={dailyProteinTarget(settings.data).grams}
       pantryIds={new Set(pantry.data.map((p) => p.ingredient_id))}
       rating={ratings.data.get(recipe.id) ?? null}
       note={notes.data.get(recipe.id) ?? ''}
