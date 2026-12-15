@@ -4,14 +4,23 @@ import { ChevronLeftIcon, ClockIcon } from '../components/icons'
 import { SelectableRecipeCard, ToggleChip } from '../components/recipe'
 import { Button, ErrorState, LoadingState, Notice, PageHeader } from '../components/ui'
 import { useMealPlan, useSaveMealPlan, type MealPlan } from '../data/plans'
+import { useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { useReferenceAmounts, useUserSettings, type ReferenceAmounts, type UserSettings } from '../data/settings'
 import { useWeeklySuggestions, type WeeklySuggestions } from '../data/suggestions'
 import { allocate } from '../lib/allocation'
 import { WEEKDAYS, WEEKDAY_LONG, WEEKDAY_SHORT } from '../lib/constants'
 import { recipeNutritionPerPortion, roundNutrition } from '../lib/nutrition'
+import { weeklyOffer } from '../lib/suggestions'
 import type { IsoDate, Weekday } from '../lib/types'
-import { formatShortDate, formatWeekRange, getPlanningWeekStart, isoWeekNumber, parseIsoDate } from '../lib/week'
+import {
+  formatShortDate,
+  formatWeekRange,
+  getPlanningWeekStart,
+  isoWeekNumber,
+  parseIsoDate,
+  shiftWeek,
+} from '../lib/week'
 
 export function PlanWizardPage() {
   const [weekStart] = useState(() => getPlanningWeekStart())
@@ -20,8 +29,11 @@ export function PlanWizardPage() {
   const settings = useUserSettings()
   const references = useReferenceAmounts()
   const plan = useMealPlan(weekStart)
+  const ratings = useRatings()
+  // 👑 recipes rest in the week after they were planned.
+  const previousPlan = useMealPlan(shiftWeek(weekStart, -1))
 
-  const queries = [suggestions, recipes, settings, references, plan]
+  const queries = [suggestions, recipes, settings, references, plan, ratings, previousPlan]
   if (queries.some((q) => q.isPending)) {
     return (
       <>
@@ -32,7 +44,16 @@ export function PlanWizardPage() {
   }
 
   const error = queries.find((q) => q.error)?.error
-  if (error || !suggestions.data || !recipes.data || !settings.data || !references.data || plan.data === undefined) {
+  if (
+    error ||
+    !suggestions.data ||
+    !recipes.data ||
+    !settings.data ||
+    !references.data ||
+    !ratings.data ||
+    plan.data === undefined ||
+    previousPlan.data === undefined
+  ) {
     return (
       <>
         <PageHeader title="Rezepte wählen" />
@@ -49,6 +70,8 @@ export function PlanWizardPage() {
       settings={settings.data}
       references={references.data}
       existingPlan={plan.data}
+      ratings={ratings.data}
+      previousWeekIds={new Set((previousPlan.data?.items ?? []).map((i) => i.recipe_id))}
     />
   )
 }
@@ -66,6 +89,8 @@ function PlanWizard({
   settings,
   references,
   existingPlan,
+  ratings,
+  previousWeekIds,
 }: {
   weekStart: IsoDate
   suggestions: WeeklySuggestions
@@ -73,19 +98,26 @@ function PlanWizard({
   settings: UserSettings
   references: ReferenceAmounts
   existingPlan: MealPlan | null
+  ratings: Map<string, RatingEntry>
+  previousWeekIds: ReadonlySet<string>
 }) {
   const navigate = useNavigate()
   const save = useSaveMealPlan(weekStart)
 
-  const suggested = suggestions.recipeIds.flatMap((id) => {
-    const recipe = recipes.get(id)
-    return recipe ? [recipe] : []
-  })
+  const offer = weeklyOffer({ curatedIds: suggestions.recipeIds, allIds: [...recipes.keys()], ratings, previousWeekIds })
+  // Recipes already in the plan stay visible (and selected), even if a rule would hide them now.
+  const plannedIds = [...new Set((existingPlan?.items ?? []).map((i) => i.recipe_id))].filter((id) => recipes.has(id))
+  const offered = new Set([...offer.suggested, ...offer.favourites])
+  const toRecipes = (ids: string[]) =>
+    ids.flatMap((id) => {
+      const recipe = recipes.get(id)
+      return recipe ? [recipe] : []
+    })
+  const suggested = toRecipes([...offer.suggested, ...plannedIds.filter((id) => !offered.has(id))])
+  const favourites = toRecipes(offer.favourites)
 
   const [step, setStep] = useState<Step>('recipes')
-  const [selected, setSelected] = useState<string[]>(() =>
-    (existingPlan?.items ?? []).map((i) => i.recipe_id).filter((id) => suggestions.recipeIds.includes(id)),
-  )
+  const [selected, setSelected] = useState<string[]>(plannedIds)
   // Decided every week: empty for a new plan, the days of the plan when it is changed.
   const [cookingDays, setCookingDays] = useState<Weekday[]>(() =>
     existingPlan ? [...new Set(existingPlan.items.map((i) => i.day))] : [],
@@ -145,24 +177,39 @@ function PlanWizard({
           </div>
         )}
 
-        {suggested.length === 0 ? (
+        {suggested.length === 0 && favourites.length === 0 ? (
           <Notice title="Keine Rezepte gefunden">Sobald neue Rezepte veröffentlicht sind, erscheinen sie hier.</Notice>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {suggested.map((recipe) => (
-              <li key={recipe.id}>
-                <SelectableRecipeCard
-                  recipe={recipe}
-                  protein={
-                    roundNutrition(recipeNutritionPerPortion(recipe, settings.default_portions, references).perPortion)
-                      .protein
-                  }
-                  selected={selected.includes(recipe.id)}
-                  onToggle={() => setSelected((list) => toggle(list, recipe.id))}
-                />
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-col gap-6">
+            {[
+              { title: favourites.length > 0 ? 'Diese Woche' : null, list: suggested },
+              { title: '👑 Crème de la Crème', list: favourites },
+            ]
+              .filter((group) => group.list.length > 0)
+              .map((group) => (
+                <section key={group.title ?? 'suggested'}>
+                  {group.title && (
+                    <h2 className="mb-2 px-1 text-sm font-bold tracking-wide text-ink-muted uppercase">{group.title}</h2>
+                  )}
+                  <ul className="flex flex-col gap-3">
+                    {group.list.map((recipe) => (
+                      <li key={recipe.id}>
+                        <SelectableRecipeCard
+                          recipe={recipe}
+                          protein={
+                            roundNutrition(
+                              recipeNutritionPerPortion(recipe, settings.default_portions, references).perPortion,
+                            ).protein
+                          }
+                          selected={selected.includes(recipe.id)}
+                          onToggle={() => setSelected((list) => toggle(list, recipe.id))}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+          </div>
         )}
 
         <StickyActions>

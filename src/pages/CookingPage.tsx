@@ -16,7 +16,7 @@ import { MAX_PORTIONS, MIN_PORTIONS } from '../data/plans'
 import { useRateRecipe, useRatings } from '../data/ratings'
 import { useRecipeMap, type Recipe, type RecipeLine } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
-import { ratingOption, STEP_ACTION_LABELS } from '../lib/constants'
+import { STEP_ACTION_LABELS } from '../lib/constants'
 import { scaleLines, scaleStepLines, type ScaledLine } from '../lib/scaling'
 import { formatDuration } from '../lib/timers'
 
@@ -428,12 +428,9 @@ function FinishView({
       </div>
 
       <section aria-labelledby="rating-title" className="flex flex-col gap-3">
-        <div>
-          <h2 id="rating-title" className="text-xl font-extrabold">
-            Und, wie war’s?
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">Wie oft soll das wieder auf den Tisch?</p>
-        </div>
+        <h2 id="rating-title" className="text-xl font-extrabold">
+          Und, wie war’s?
+        </h2>
         <RatingPicker
           value={ratedNow ? current : null}
           disabled={rate.isPending}
@@ -446,7 +443,7 @@ function FinishView({
           {rate.isError
             ? 'Bewertung nicht gespeichert, versuche es nochmals.'
             : ratedNow && current && rate.isSuccess
-              ? ratingOption(current).saved
+              ? 'Gespeichert.'
               : 'Deine Bewertung markiert das Rezept auch als gekocht.'}
         </p>
       </section>

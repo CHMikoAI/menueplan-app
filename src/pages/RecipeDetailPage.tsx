@@ -12,7 +12,6 @@ import { MAX_PORTIONS, MIN_PORTIONS } from '../data/plans'
 import { useRateRecipe, useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
-import { ratingOption } from '../lib/constants'
 import { nutritionPerPortion } from '../lib/nutrition'
 import { dailyProteinTarget } from '../lib/protein'
 import { scaleLines, scaleStepLines } from '../lib/scaling'
@@ -165,12 +164,9 @@ function RecipeDetail({
       </section>
 
       <section className="mt-10 flex flex-col gap-3" aria-labelledby="rating">
-        <div>
-          <h2 id="rating" className="text-xl font-extrabold">
-            Wie oft darf’s das geben?
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">Deine Bewertung steuert, was wieder auf den Tisch kommt.</p>
-        </div>
+        <h2 id="rating" className="text-xl font-extrabold">
+          Wie war’s?
+        </h2>
         <RatingPicker
           value={rating?.rating ?? null}
           disabled={rate.isPending}
@@ -178,7 +174,7 @@ function RecipeDetail({
         />
         <p className="text-sm text-ink-muted" aria-live="polite">
           {rating
-            ? `${ratingOption(rating.rating).saved} Zuletzt gekocht am ${formatDate(new Date(rating.cooked_at))}.`
+            ? `Zuletzt gekocht am ${formatDate(new Date(rating.cooked_at))}.`
             : 'Noch nicht gekocht. Eine Bewertung markiert das Rezept als gekocht.'}
         </p>
       </section>

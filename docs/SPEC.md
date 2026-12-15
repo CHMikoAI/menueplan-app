@@ -55,7 +55,7 @@ Wertebereiche:
 - Zutaten aus dem Vorrat des Users erscheinen eingeklappt unter «Vorrat checken».
 - Antippen einer Zeile zeigt, aus welchen Rezepten sie stammt.
 
-**Bewertung** (Meilenstein 3): nie wieder / gut / Favorit. Setzt cooked_at und ersetzt damit sowohl einen Favoriten-Knopf als auch «als gekocht markieren».
+**Bewertung** (Meilenstein 3): 💩 Ungeniessbar / 👌 Solid / 👑 Crème de la Crème (gespeichert als `nie_wieder` / `gut` / `favorit`). Setzt cooked_at und ersetzt damit sowohl einen Favoriten-Knopf als auch «als gekocht markieren». Wirkung auf die Vorschläge: siehe «Bewertung und Vorschläge».
 
 ## Seed-Rezepte (je 2 Basisportionen)
 
@@ -75,7 +75,7 @@ Ziel: mind. ca. 30 g Protein pro Portion, alle Zutaten bei Coop oder Migros erh�
 - **M3 Kochen:** Kochmodus (Vollbild, ein Schritt pro Ansicht, vorbelegte und verstellbare Timer, mehrere parallel, Timer über den Endzeitpunkt berechnet, Bildschirm bleibt an via Screen Wake Lock, Vorschau auf den nächsten Schritt), Bewertung am Ende, Notizen pro Rezept
 - **M4 Komfort:** ~~Einstellungs-UI (Portionen, Referenzwerte, Einkaufstag, Kochtage, Tage mit wenig Zeit, Vorrat)~~ vorgezogen als Tab «Profil» (Kochtage und Tage mit wenig Zeit wählt man pro Woche, der Vorrat ist vorerst die Standardliste); offen: Ausschlüsse, Rezeptbuch mit Tab «Favoriten», Filter, Drag & Drop zwischen Tagen mit Hinweis, wenn die Haltbarkeitsregel verletzt wird
 - **M5 Betrieb:** PWA mit Offline-Einkaufsliste (Abhaken offline in eine Warteschlange, Sync bei Verbindung; ~~App-Icon und Manifest~~ vorgezogen), ~~Import der Schweizer Nährwertdatenbank des BLV (Quellenhinweis in der App ist Pflicht)~~ vorgezogen, Import-Skript für die Sonntagsrezepte (JSON → Supabase)
-- **Später:** Logins für Freunde (Registrierung öffnen), geteilte Einkaufsliste, Rezept-Import, Bewertungen automatisch in die Vorschläge einbeziehen
+- **Später:** Logins für Freunde (Registrierung öffnen), geteilte Einkaufsliste, Rezept-Import, feinere Gewichtung der Bewertungen in den Vorschlägen (die Grundregeln stehen unter «Bewertung und Vorschläge»)
 
 ## Ergänzungen aus der Umsetzung
 
@@ -122,10 +122,19 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 **Optimierungen nach M3**
 - Zutaten pro Schritt: Tabelle `recipe_step_ingredients` (Schritt, Rezeptzeile, `share` = Anteil der Menge, z.B. 0.75 des Öls). Eine Zutat steht beim Schritt, in dem sie zuerst abgemessen oder verwendet wird. Die Anteile einer Zeile ergeben zusammen 1. Mengen werden wie die Rezeptzeile skaliert und erst nach dem Anteil gerundet.
 - Icon pro Schritt: `recipe_steps.action` (`ofen`, `schneiden`, `braten`, `kochen`, `mischen`, `wuerzen`, `auftauen`, `anrichten`), dargestellt als eigenes Linien-Icon in einer Lime-Kachel mit der Schrittnummer. Import-JSON (M5) muss `action` und die Zutaten pro Schritt mitliefern.
-- Bewertung: Die gespeicherten Werte bleiben gleich, die Texte zeigen, wie oft das Gericht wiederkommen soll: `nie_wieder` = «Einmal reicht» 🙅 (nicht wiederholen), `gut` = «Gerne wieder» 👍 (ab und zu), `favorit` = «Auf Dauerschleife» 🔥 (regelmässig). Bewertet wird am Ende des Kochmodus und im Rezept.
+- Bewertung: siehe «Bewertung und Vorschläge». Bewertet wird am Ende des Kochmodus («Und, wie war’s?») und im Rezept («Wie war’s?»).
 - Wochenansicht als Kalender, radikal einfach: Titel mit der Kalenderwoche nach ISO 8601 («Woche 51», die Woche gehört zum Jahr ihres Donnerstags), darunter das Datum. Oben ein Wochenstreifen Mo–So im Stil des Logos (dunkelgrüne Fläche, gefüllter Lime-Kreis = Tag mit Gericht, leerer Kreis = freier Tag, Lime-Strich unter heute). Darunter eine Box pro Tag mit demselben Logo-Motiv als Markierung. Tage mit Gericht zeigen nur die kompakte Rezeptzeile (Titel, Zeit, Protein) und «Kochen»; nach dem Bewerten steht dort «Gekocht». Die Portionen sind in der Woche nicht verstellbar: Ein Plan übernimmt die Standard-Portionen aus dem Profil, das Rezeptdetail und der Kochmodus lassen sie pro Kochen anpassen. Freie Tage sind leise Boxen ohne Fläche; ab heute haben sie ein «+», das ein Rezept hinzufügt (zuerst die Vorschläge der Woche, dann weitere Rezepte, jeweils noch nicht eingeplante, mit den Standard-Portionen). «Heute» zeigt der dunkle Rahmen. Die Einkaufsliste steht als eigener Block unter den Tagen, «Auswahl ändern» als dezenter Textlink. Mit ‹ › lassen sich vergangene Wochen ansehen (nur lesen und kochen); geplant wird immer die Planungswoche.
 - Die Bewertungsfrage «Wie war’s?» steht nicht mehr in der Woche (zu viel); bewertet wird am Ende des Kochmodus und im Rezept.
 - Tab «Profil» (Route `/profil`, vorher «Küche» bzw. Einstellungen; `/kueche` und `/einstellungen` leiten um): Portionen, Proteinbedarf, Einkaufstag, Referenzwerte pro Portion, Nährwertquelle und Konto. Änderungen werden sofort gespeichert. Kochtage und Tage mit wenig Zeit stehen nicht mehr dort, sondern nur im Planungsschritt. Der Vorrat ist nicht mehr bearbeitbar; er bleibt auf der Einkaufsliste unter «Vorrat checken» (vorerst die Standardliste).
+
+**Bewertung und Vorschläge**
+- Drei Stufen, die gespeicherten Werte bleiben gleich: `nie_wieder` = 💩 «Ungeniessbar», `gut` = 👌 «Solid», `favorit` = 👑 «Crème de la Crème». Unter jedem Knopf steht klein die Wirkung: «Kommt nicht mehr», «Kommt ab und zu», «Kommt oft». Labels umbrechen ab 320 px Breite sauber.
+- Wirkung (`weeklyOffer` und `isNeverSuggested` in `src/lib/suggestions.ts`):
+  - 💩 wird nie mehr vorgeschlagen: nicht beim Planen und nicht im «+» der Woche. Im Tab «Rezepte» bleibt es sichtbar, dort lässt es sich umbewerten.
+  - 👑 erscheint beim Planen jede Woche zusätzlich unter «Crème de la Crème» (im «+» der Woche unter «Diese Woche»), aber nie zwei Wochen hintereinander: War es im Plan der Vorwoche, setzt es eine Woche aus, auch wenn es unter den Wochenvorschlägen ist.
+  - 👌 und unbewertete Rezepte kommen, wenn sie unter den Wochenvorschlägen sind. Sie werden nicht zusätzlich angeboten.
+- Rezepte, die schon im Plan der Woche stehen, bleiben beim Ändern der Auswahl sichtbar und gewählt, auch wenn eine Regel sie sonst ausblenden würde.
+- Unter «Weitere Rezepte» im «+» lässt sich jedes Rezept ausser 💩 von Hand einplanen.
 
 **Referenzwerte pro Portion**
 - Rezeptzeilen mit `reference_type` (nur g oder kg) nehmen die Menge nicht aus dem Rezept, sondern rechnen (eigener Wert oder Standard) × Portionen in g. Das gilt auch für die Zutaten pro Schritt (Anteil wie bisher). Die Rezeptmenge ist nur der Rückfall für einen unbekannten Typ.

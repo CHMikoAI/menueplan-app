@@ -10,6 +10,7 @@ import { useReferenceAmounts, useUserSettings, type ReferenceAmounts, type UserS
 import { useWeeklySuggestions } from '../data/suggestions'
 import { ratingOption, WEEKDAY_LONG, WEEKDAY_SHORT, WEEKDAYS } from '../lib/constants'
 import { recipeNutritionPerPortion, roundNutrition } from '../lib/nutrition'
+import { isNeverSuggested, weeklyOffer } from '../lib/suggestions'
 import type { IsoDate, Weekday } from '../lib/types'
 import {
   dateOfWeekday,
@@ -44,6 +45,7 @@ export function WeekPage() {
   const references = useReferenceAmounts()
   const ratings = useRatings()
   const suggestions = useWeeklySuggestions(planningWeek)
+  const previousPlan = useMealPlan(shiftWeek(planningWeek, -1))
 
   const header = (
     <PageHeader
@@ -108,6 +110,7 @@ export function WeekPage() {
             isPlanningWeek={isPlanningWeek}
             recipes={recipes.data}
             suggestedIds={suggestions.data?.recipeIds ?? []}
+            previousWeekIds={new Set((previousPlan.data?.items ?? []).map((i) => i.recipe_id))}
             settings={settings.data}
             references={references.data}
             ratings={ratings.data}
@@ -224,9 +227,10 @@ function PlanView({
   isPlanningWeek,
   recipes,
   suggestedIds,
+  previousWeekIds,
   settings,
   references,
-  ratings,
+  ratings = new Map(),
 }: {
   plan: MealPlan
   weekStart: IsoDate
@@ -234,6 +238,7 @@ function PlanView({
   isPlanningWeek: boolean
   recipes: Map<string, Recipe>
   suggestedIds: string[]
+  previousWeekIds: ReadonlySet<string>
   settings: UserSettings
   references: ReferenceAmounts
   ratings: Map<string, RatingEntry> | undefined
@@ -243,6 +248,7 @@ function PlanView({
   const [addingDay, setAddingDay] = useState<Weekday | null>(null)
   const itemsByDay = new Map(plan.items.map((item) => [item.day, item]))
   const shoppingDate = dateOfWeekday(weekStart, settings.shopping_day)
+  const offer = weeklyOffer({ curatedIds: suggestedIds, allIds: [...recipes.keys()], ratings, previousWeekIds })
 
   return (
     <div className="flex flex-col gap-3">
@@ -253,7 +259,7 @@ function PlanView({
           const status = dayStatus(weekStart, day, today)
           const date = dateOfWeekday(weekStart, day)
           if (item && recipe) {
-            const rating = ratings?.get(recipe.id)
+            const rating = ratings.get(recipe.id)
             return (
               <MealDay
                 key={day}
@@ -317,7 +323,8 @@ function PlanView({
       <AddRecipeSheet
         day={addingDay}
         recipes={recipes}
-        suggestedIds={suggestedIds}
+        offeredIds={[...offer.suggested, ...offer.favourites]}
+        hiddenIds={new Set([...recipes.keys()].filter((id) => isNeverSuggested(ratings, id)))}
         plannedIds={new Set(plan.items.map((i) => i.recipe_id))}
         portions={settings.default_portions}
         references={references}
@@ -453,11 +460,15 @@ function FreeDay({
   )
 }
 
-/** Pick a recipe for a free day: this week's suggestions first, then all other recipes. */
+/**
+ * Pick a recipe for a free day: this week's offer first (suggestions and 👑), then all other
+ * recipes. Recipes rated 💩 are not offered at all.
+ */
 function AddRecipeSheet({
   day,
   recipes,
-  suggestedIds,
+  offeredIds,
+  hiddenIds,
   plannedIds,
   portions,
   references,
@@ -466,7 +477,8 @@ function AddRecipeSheet({
 }: {
   day: Weekday | null
   recipes: Map<string, Recipe>
-  suggestedIds: string[]
+  offeredIds: string[]
+  hiddenIds: ReadonlySet<string>
   plannedIds: ReadonlySet<string>
   portions: number
   references: ReferenceAmounts
@@ -474,11 +486,13 @@ function AddRecipeSheet({
   onPick: (recipeId: string) => void
 }) {
   const open = day !== null
-  const suggested = suggestedIds.flatMap((id) => {
+  const suggested = offeredIds.flatMap((id) => {
     const recipe = recipes.get(id)
     return recipe && !plannedIds.has(id) ? [recipe] : []
   })
-  const others = [...recipes.values()].filter((r) => !plannedIds.has(r.id) && !suggestedIds.includes(r.id))
+  const others = [...recipes.values()].filter(
+    (r) => !plannedIds.has(r.id) && !offeredIds.includes(r.id) && !hiddenIds.has(r.id),
+  )
 
   const renderList = (list: Recipe[]) => (
     <ul className="flex flex-col gap-2">
@@ -507,7 +521,7 @@ function AddRecipeSheet({
   return (
     <Sheet open={open} onClose={onClose} title={day ? `Rezept für ${WEEKDAY_LONG[day]}` : ''}>
       {suggested.length === 0 && others.length === 0 ? (
-        <p className="px-1 text-ink-muted">Alle Rezepte sind diese Woche schon eingeplant.</p>
+        <p className="px-1 text-ink-muted">Keine weiteren Rezepte zum Einplanen.</p>
       ) : (
         <div className="flex flex-col gap-5">
           {suggested.length > 0 && (

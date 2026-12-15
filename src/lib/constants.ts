@@ -47,19 +47,19 @@ export const FRESHNESS_LABELS: Record<Freshness, string> = {
 }
 
 /**
- * Rating options in display order. Stored values stay `nie_wieder` / `gut` / `favorit`;
- * the labels say how often the dish should come back. A rating also marks the recipe as cooked.
+ * Rating options in display order. Stored values stay `nie_wieder` / `gut` / `favorit`; the label
+ * judges the dish, the effect line says how often it is suggested again (see `lib/suggestions`).
+ * A rating also marks the recipe as cooked.
  */
 export const RATING_OPTIONS: readonly {
   value: Rating
   emoji: string
   label: string
-  hint: string
-  saved: string
+  effect: string
 }[] = [
-  { value: 'nie_wieder', emoji: '🙅', label: 'Einmal reicht', hint: 'Nicht wiederholen', saved: 'Notiert. Das kommt nicht wieder.' },
-  { value: 'gut', emoji: '👍', label: 'Gerne wieder', hint: 'Ab und zu', saved: 'Notiert. Kommt ab und zu wieder.' },
-  { value: 'favorit', emoji: '🔥', label: 'Auf Dauerschleife', hint: 'Regelmässig kochen', saved: 'Lieblingsgericht! Kommt regelmässig wieder.' },
+  { value: 'nie_wieder', emoji: '💩', label: 'Ungeniessbar', effect: 'Kommt nicht mehr' },
+  { value: 'gut', emoji: '👌', label: 'Solid', effect: 'Kommt ab und zu' },
+  { value: 'favorit', emoji: '👑', label: 'Crème de la Crème', effect: 'Kommt oft' },
 ]
 
 export function ratingOption(value: Rating) {
