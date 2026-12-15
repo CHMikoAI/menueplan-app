@@ -1,7 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { CheckIcon, ChevronDownIcon, PlusIcon, TrashIcon } from '../components/icons'
 import { Button, Card, ErrorState, LoadingState, PageHeader } from '../components/ui'
+import { useScrollAnchor } from '../components/useScrollAnchor'
 import { useMealPlan, type MealPlan } from '../data/plans'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type PantryEntry, type ReferenceAmounts } from '../data/settings'
@@ -106,6 +107,9 @@ function ShoppingList({
   const toggleCheck = useToggleCheck(plan.id)
   const toggleManual = useToggleManualItem(plan.id)
   const deleteManual = useDeleteManualItem(plan.id)
+  // The add form stays where it is while a new item appears in a section above it.
+  const addFormRef = useRef<HTMLDivElement>(null)
+  const anchor = useScrollAnchor(addFormRef)
 
   // Computed from the plan on every render, never stored (docs/SPEC.md).
   const list = useMemo(() => {
@@ -190,7 +194,9 @@ function ShoppingList({
           </details>
         )}
 
-        <AddManualItem planId={plan.id} />
+        <div ref={addFormRef}>
+          <AddManualItem planId={plan.id} onAddStart={anchor.hold} onAddEnd={anchor.release} />
+        </div>
       </div>
     </>
   )
@@ -292,33 +298,64 @@ function ManualRow({ item, onToggle, onDelete }: { item: ManualItem; onToggle: (
   )
 }
 
-function AddManualItem({ planId }: { planId: string }) {
+/**
+ * Adds an item without moving the screen: the item shows up at once, the form stays in place
+ * (`onAddStart`/`onAddEnd`) and the field keeps the focus, so the keyboard stays open for the next one.
+ */
+function AddManualItem({
+  planId,
+  onAddStart,
+  onAddEnd,
+}: {
+  planId: string
+  onAddStart: () => void
+  onAddEnd: () => void
+}) {
   const add = useAddManualItem(planId)
+  const inputRef = useRef<HTMLInputElement>(null)
   const [label, setLabel] = useState('')
   const [category, setCategory] = useState<Category>('sonstiges')
+  const [lastAdded, setLastAdded] = useState<string | null>(null)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const value = label.trim()
+    const value = label.trim().slice(0, 200)
     if (!value) return
-    await add.mutateAsync({ label: value.slice(0, 200), category })
+    onAddStart()
+    add.mutate(
+      { id: crypto.randomUUID(), label: value, category },
+      {
+        onError: () => {
+          setLabel(value)
+          setLastAdded(null)
+        },
+        onSettled: onAddEnd,
+      },
+    )
     setLabel('')
+    setLastAdded(value)
+    inputRef.current?.focus()
   }
 
   return (
     <Card>
-      <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <label htmlFor="manual-label" className="font-bold">
           Artikel hinzufügen
         </label>
         <input
+          ref={inputRef}
           id="manual-label"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="z.B. Kaffee, Zahnpasta"
+          placeholder={lastAdded ? `✓ ${lastAdded} hinzugefügt` : 'z.B. Kaffee, Zahnpasta'}
           maxLength={200}
+          autoComplete="off"
           className="min-h-12 rounded-2xl bg-surface px-4 text-base ring-1 ring-line outline-none focus:ring-2 focus:ring-ink"
         />
+        <p className="sr-only" aria-live="polite">
+          {lastAdded ? `${lastAdded} hinzugefügt` : ''}
+        </p>
         <div className="flex gap-2">
           <select
             value={category}
@@ -332,7 +369,13 @@ function AddManualItem({ planId }: { planId: string }) {
               </option>
             ))}
           </select>
-          <Button type="submit" disabled={!label.trim() || add.isPending} aria-label="Artikel hinzufügen">
+          {/* Keeps the focus in the field on tap, so the keyboard does not close and reopen. */}
+          <Button
+            type="submit"
+            disabled={!label.trim()}
+            aria-label="Artikel hinzufügen"
+            onMouseDown={(e) => e.preventDefault()}
+          >
             <PlusIcon className="size-5" />
             Hinzufügen
           </Button>

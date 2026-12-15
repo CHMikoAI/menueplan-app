@@ -1,5 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Category } from '../lib/types'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Tables } from '../types/database'
 import { supabase } from './supabase'
 
@@ -7,6 +6,14 @@ export type ManualItem = Tables<'manual_items'>
 
 const checksKey = (planId: string | undefined) => ['shopping_checks', planId] as const
 const manualKey = (planId: string | undefined) => ['manual_items', planId] as const
+
+/**
+ * Optimistic changes refetch only after the last of several quick changes. An earlier refetch
+ * could return a list without the newer changes and make rows flicker or jump.
+ */
+function invalidateAfterLast(queryClient: QueryClient, key: readonly unknown[]) {
+  if (queryClient.isMutating({ mutationKey: key }) === 1) return queryClient.invalidateQueries({ queryKey: key })
+}
 
 /** Checked item keys of a plan. Stored in the database, so they survive reloads and devices. */
 export function useShoppingChecks(planId: string | undefined) {
@@ -26,6 +33,9 @@ export function useToggleCheck(planId: string | undefined) {
   const key = checksKey(planId)
 
   return useMutation({
+    mutationKey: key,
+    // One after another, so the saved state follows the order of the taps.
+    scope: { id: key.join(':') },
     mutationFn: async ({ itemKey, checked }: { itemKey: string; checked: boolean }) => {
       if (!planId) throw new Error('Kein Plan')
       const { error } = checked
@@ -44,7 +54,7 @@ export function useToggleCheck(planId: string | undefined) {
       return { previous }
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => invalidateAfterLast(queryClient, key),
   })
 }
 
@@ -64,15 +74,40 @@ export function useManualItems(planId: string | undefined) {
   })
 }
 
+export type NewManualItem = Pick<ManualItem, 'id' | 'label' | 'category'>
+
+/**
+ * Adds a manual item. It shows up at once (optimistic) with an id made on the device, so the
+ * saved row replaces it without the list changing a second time.
+ */
 export function useAddManualItem(planId: string | undefined) {
   const queryClient = useQueryClient()
+  const key = manualKey(planId)
   return useMutation({
-    mutationFn: async ({ label, category }: { label: string; category: Category }) => {
+    mutationKey: key,
+    // Changes to manual items run one after another: ticking off a new item waits until it is saved.
+    scope: { id: key.join(':') },
+    mutationFn: async ({ id, label, category }: NewManualItem) => {
       if (!planId) throw new Error('Kein Plan')
-      const { error } = await supabase.from('manual_items').insert({ plan_id: planId, label, category })
+      const { error } = await supabase.from('manual_items').insert({ id, plan_id: planId, label, category })
       if (error) throw error
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: manualKey(planId) }),
+    onMutate: async ({ id, label, category }) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const previous = queryClient.getQueryData<ManualItem[]>(key)
+      const item: ManualItem = {
+        id,
+        plan_id: planId ?? '',
+        label,
+        category,
+        checked: false,
+        created_at: new Date().toISOString(),
+      }
+      queryClient.setQueryData<ManualItem[]>(key, (items = []) => [...items, item])
+      return { previous }
+    },
+    onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
+    onSettled: () => invalidateAfterLast(queryClient, key),
   })
 }
 
@@ -80,6 +115,8 @@ export function useToggleManualItem(planId: string | undefined) {
   const queryClient = useQueryClient()
   const key = manualKey(planId)
   return useMutation({
+    mutationKey: key,
+    scope: { id: key.join(':') },
     mutationFn: async ({ id, checked }: { id: string; checked: boolean }) => {
       const { error } = await supabase.from('manual_items').update({ checked }).eq('id', id)
       if (error) throw error
@@ -91,7 +128,7 @@ export function useToggleManualItem(planId: string | undefined) {
       return { previous }
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => invalidateAfterLast(queryClient, key),
   })
 }
 
@@ -99,6 +136,8 @@ export function useDeleteManualItem(planId: string | undefined) {
   const queryClient = useQueryClient()
   const key = manualKey(planId)
   return useMutation({
+    mutationKey: key,
+    scope: { id: key.join(':') },
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('manual_items').delete().eq('id', id)
       if (error) throw error
@@ -110,6 +149,6 @@ export function useDeleteManualItem(planId: string | undefined) {
       return { previous }
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => invalidateAfterLast(queryClient, key),
   })
 }

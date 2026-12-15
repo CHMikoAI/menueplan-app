@@ -65,6 +65,14 @@
     @apply bg-surface font-sans text-ink antialiased;
   }
 
+  /* No scroll anchoring by the browser (Safari has none anyway): Chrome moved the shopping list's
+     add form after a change. Where content above changes, useScrollAnchor keeps things in place.
+     Needed on both elements, Chrome still anchors with only one of them set. */
+  html,
+  body {
+    overflow-anchor: none;
+  }
+
   button,
   a,
   input,
