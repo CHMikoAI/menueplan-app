@@ -92,7 +92,7 @@ function SaveError({ show }: { show: boolean }) {
 function PortionsSection({ settings }: { settings: UserSettings }) {
   const update = useUpdateSettings()
   return (
-    <Section title="Portionen" description="So viele Portionen plant die App pro Gericht. Pro Woche änderbar.">
+    <Section title="Portionen" description="So viele Portionen plant die App pro Gericht. Im Rezept und beim Kochen änderbar.">
       <PortionStepper
         value={settings.default_portions}
         min={MIN_PORTIONS}
