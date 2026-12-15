@@ -77,6 +77,18 @@ export const STEP_ACTION_LABELS: Record<StepAction, string> = {
   anrichten: 'Anrichten',
 }
 
+/** Emoji per step action, shown in the step tile like the protein emoji on the recipe tiles. */
+export const STEP_ACTION_EMOJI: Record<StepAction, string> = {
+  ofen: '🔥',
+  schneiden: '🔪',
+  braten: '🍳',
+  kochen: '🍲',
+  mischen: '🥣',
+  wuerzen: '🧂',
+  auftauen: '❄️',
+  anrichten: '🍽️',
+}
+
 export const UNIT_LABELS: Record<Unit, string> = {
   g: 'g',
   kg: 'kg',
