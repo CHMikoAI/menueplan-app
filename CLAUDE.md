@@ -47,7 +47,8 @@ npm run nutrition:sql      # regenerate supabase/nutrition.sql from the snapshot
 
 Edit `supabase/nutrition/mapping.json` to map new ingredients (BLV food id via
 `https://api.webapp.prod.blv.foodcase-services.com/BLV_WebApp_WS/webresources/BLV-api/foods?search=<name>&lang=de`).
-The BLV source note must stay visible wherever nutrition values are shown.
+The BLV source note must stay visible with every full nutrition table (the recipe's «Nährwerte pro Portion» box)
+and in «Profil → Nährwerte».
 
 Deployment: Vercel builds `main` automatically. `vercel.json` rewrites every path to `index.html`
 (client-side routing); without it a reload on e.g. `/woche` returns Vercel's 404 `NOT_FOUND`.
@@ -83,7 +84,7 @@ Types via `generate_typescript_types`. Seed via `execute_sql` with the content o
 
 ```
 src/
-  lib/         pure, framework-free logic + *.test.ts (allocation, scaling, nutrition, shopping list, week, timers)
+  lib/         pure, framework-free logic + *.test.ts (allocation, scaling, nutrition, recipe tags, shopping list, week, timers)
   data/        Supabase client, TanStack Query hooks (one file per area)
   cooking/     cooking mode: session hook (localStorage), timers UI, wake lock, Web Audio alarm
   auth/        session context (login page: pages/LoginPage.tsx, code + magic link)

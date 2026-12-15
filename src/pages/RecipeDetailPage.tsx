@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChevronLeftIcon, ClockIcon, PotIcon } from '../components/icons'
 import { NoteEditor } from '../components/NoteEditor'
-import { NutritionCard } from '../components/nutrition'
 import { RatingPicker } from '../components/RatingPicker'
+import { RecipeFacts } from '../components/RecipeFacts'
 import { Chip, PortionStepper, RecipeTile, ScaledIngredientList } from '../components/recipe'
 import { StepIcon, StepIngredientChips } from '../components/step'
 import { Card, ErrorState, LoadingState, PageHeader } from '../components/ui'
@@ -12,7 +12,7 @@ import { MAX_PORTIONS, MIN_PORTIONS } from '../data/plans'
 import { useRateRecipe, useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { usePantry, useReferenceAmounts, useUserSettings, type ReferenceAmounts } from '../data/settings'
-import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS, ratingOption } from '../lib/constants'
+import { ratingOption } from '../lib/constants'
 import { nutritionPerPortion } from '../lib/nutrition'
 import { dailyProteinTarget } from '../lib/protein'
 import { scaleLines, scaleStepLines } from '../lib/scaling'
@@ -115,18 +115,8 @@ function RecipeDetail({
       <h1 className="mt-5 text-2xl leading-tight font-extrabold tracking-tight">{recipe.title}</h1>
       {recipe.description && <p className="mt-2 text-ink-muted">{recipe.description}</p>}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Chip>
-          <ClockIcon className="size-3.5" />
-          {recipe.active_minutes} Min aktiv
-        </Chip>
-        <Chip>{recipe.total_minutes} Min total</Chip>
-        <Chip>{PROTEIN_SOURCE_LABELS[recipe.protein_source]}</Chip>
-        <Chip>{FRESHNESS_LABELS[recipe.freshness]}</Chip>
-      </div>
-
-      <div className="mt-6">
-        <NutritionCard result={nutrition} proteinTarget={proteinTarget} />
+      <div className="mt-5">
+        <RecipeFacts recipe={recipe} nutrition={nutrition} proteinTarget={proteinTarget} />
       </div>
 
       <section className="mt-8" aria-labelledby="ingredients">
