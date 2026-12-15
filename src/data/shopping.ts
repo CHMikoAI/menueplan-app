@@ -74,7 +74,27 @@ export function useManualItems(planId: string | undefined) {
   })
 }
 
-export type NewManualItem = Pick<ManualItem, 'id' | 'label' | 'category'>
+/**
+ * The user's earlier manual items, newest first, across all weeks (RLS: only own plans). The add
+ * form uses them to put a name in the same store area as last time.
+ */
+export function useManualItemHistory() {
+  return useQuery({
+    queryKey: ['manual_items', 'history'],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Pick<ManualItem, 'label' | 'category'>[]> => {
+      const { data, error } = await supabase
+        .from('manual_items')
+        .select('label, category')
+        .order('created_at', { ascending: false })
+        .limit(300)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export type NewManualItem = Pick<ManualItem, 'id' | 'label' | 'quantity' | 'category'>
 
 /**
  * Adds a manual item. It shows up at once (optimistic) with an id made on the device, so the
@@ -87,18 +107,19 @@ export function useAddManualItem(planId: string | undefined) {
     mutationKey: key,
     // Changes to manual items run one after another: ticking off a new item waits until it is saved.
     scope: { id: key.join(':') },
-    mutationFn: async ({ id, label, category }: NewManualItem) => {
+    mutationFn: async ({ id, label, quantity, category }: NewManualItem) => {
       if (!planId) throw new Error('Kein Plan')
-      const { error } = await supabase.from('manual_items').insert({ id, plan_id: planId, label, category })
+      const { error } = await supabase.from('manual_items').insert({ id, plan_id: planId, label, quantity, category })
       if (error) throw error
     },
-    onMutate: async ({ id, label, category }) => {
+    onMutate: async ({ id, label, quantity, category }) => {
       await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData<ManualItem[]>(key)
       const item: ManualItem = {
         id,
         plan_id: planId ?? '',
         label,
+        quantity,
         category,
         checked: false,
         created_at: new Date().toISOString(),

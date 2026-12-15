@@ -10,17 +10,19 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   ghost: 'text-ink hover:bg-ink/5',
 }
 
+/** `iconOnly`: a square 48 px button for a single icon (give it an `aria-label`). */
 export function Button({
   variant = 'primary',
   block = false,
+  iconOnly = false,
   className = '',
   type = 'button',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; block?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; block?: boolean; iconOnly?: boolean }) {
   return (
     <button
       type={type}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 ${BUTTON_VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl text-base font-bold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 ${iconOnly ? 'w-12 shrink-0' : 'px-5'} ${BUTTON_VARIANTS[variant]} ${block ? 'w-full' : ''} ${className}`}
       {...props}
     />
   )

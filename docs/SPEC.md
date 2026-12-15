@@ -20,7 +20,7 @@ Alle User-Daten hängen an `auth.uid()`. Rezepte und Zutaten können alle eingel
 | meal_plans | id, user_id, week_start |
 | meal_plan_items | id, plan_id, recipe_id, day, portions |
 | shopping_checks | plan_id, item_key, checked_at |
-| manual_items | id, plan_id, label, category, checked |
+| manual_items | id, plan_id, label, quantity, category, checked |
 | ratings | user_id, recipe_id, rating (`nie_wieder` \| `gut` \| `favorit`), cooked_at |
 | recipe_notes | user_id, recipe_id, note |
 
@@ -54,6 +54,9 @@ Wertebereiche:
 - item_key = `${ingredient_id}:${unit}`
 - Zutaten aus dem Vorrat des Users erscheinen eingeklappt unter «Vorrat checken».
 - Antippen einer Zeile zeigt, aus welchen Rezepten sie stammt.
+- Eigene Artikel (Entscheid Mirko: Menge dazu, Eingabe so einfach wie möglich): ein Feld und «+». Die Menge steht im selben Text, vorne oder hinten («Milch 2 l», «2 l Milch», «6 Eier», «2x Joghurt», «1 Bund Petersilie»); `parseManualItem` in `src/lib/manualItem.ts` trennt Name und Menge. Eine Zahl ohne Einheit zählt Stück. Erkannt werden g, kg, ml, cl, dl, l, Stück und Packungswörter (Dose, Bund, Packung …); sonst bleibt der ganze Text der Name («Pizza 4 Jahreszeiten», «Vitamin D3»). Die Menge wird als Text gespeichert (`manual_items.quantity`), nur angezeigt und nie mit berechneten Zeilen zusammengezählt.
+- Den Bereich im Laden errät die App (`guessCategory`): zuerst die eigene letzte Wahl für denselben Namen (auch aus früheren Wochen), dann die Zutaten der Rezepte, dann eine kleine Wortliste mit Schweizer Begriffen (auch Wortenden: «Vollmilch» → Milch & Eier), sonst «Sonstiges». Beim Tippen zeigt eine Zeile unter dem Feld die erkannte Menge und den Bereich als Chip; ein Tippen auf den Bereich ändert ihn. Leer steht dort «Menge und Bereich erkennt die App.», damit die Karte beim Tippen nicht springt.
+- Eigene Artikel sehen aus wie berechnete Zeilen (Name links, Menge rechts, abgehakt ganz gestrichen). Antippen zeigt «Von dir hinzugefügt» und «Entfernen».
 
 **Bewertung** (Meilenstein 3): 💩 Ungeniessbar / 👌 Solid / 👑 Crème de la Crème (gespeichert als `nie_wieder` / `gut` / `favorit`). Setzt cooked_at und ersetzt damit sowohl einen Favoriten-Knopf als auch «als gekocht markieren». Wirkung auf die Vorschläge: siehe «Bewertung und Vorschläge».
 

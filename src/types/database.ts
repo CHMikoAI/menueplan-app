@@ -89,6 +89,7 @@ export type Database = {
           id: string
           label: string
           plan_id: string
+          quantity: string | null
         }
         ComputedFields: never
         Insert: {
@@ -98,6 +99,7 @@ export type Database = {
           id?: string
           label: string
           plan_id: string
+          quantity?: string | null
         }
         Update: {
           category?: Database["public"]["Enums"]["ingredient_category"]
@@ -106,6 +108,7 @@ export type Database = {
           id?: string
           label?: string
           plan_id?: string
+          quantity?: string | null
         }
         Relationships: [
           {
