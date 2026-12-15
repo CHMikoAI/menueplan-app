@@ -512,7 +512,7 @@ export type Database = {
           default_portions: number
           excluded_tags: string[]
           protein_target_g: number | null
-          shopping_day: number
+          shopping_day: number | null
           updated_at: string
           user_id: string
         }
@@ -523,7 +523,7 @@ export type Database = {
           default_portions?: number
           excluded_tags?: string[]
           protein_target_g?: number | null
-          shopping_day?: number
+          shopping_day?: number | null
           updated_at?: string
           user_id?: string
         }
@@ -533,7 +533,7 @@ export type Database = {
           default_portions?: number
           excluded_tags?: string[]
           protein_target_g?: number | null
-          shopping_day?: number
+          shopping_day?: number | null
           updated_at?: string
           user_id?: string
         }

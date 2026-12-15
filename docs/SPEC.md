@@ -35,7 +35,7 @@ Wertebereiche:
 ## Logik
 
 **Automatische Zuteilung**
-- Eingaben: gewählte Rezepte, Kochtage, Einkaufstag, Tage mit wenig Zeit
+- Eingaben: gewählte Rezepte, Kochtage, Einkaufstag (optional, ohne gilt der erste Kochtag), Tage mit wenig Zeit
 - Regel 1 (hart): `frisch`-Rezepte spätestens 2 Tage nach dem Einkaufstag (Konstante `FRESH_MAX_DAYS_AFTER_SHOPPING = 2`; ursprünglich 1, angepasst in M1, siehe Ergänzungen)
 - Regel 2 (weich): die Rezepte mit der kürzesten aktiven Kochzeit auf Tage mit wenig Zeit
 - Regel 3 (weich): gleiche Proteinquelle nicht an zwei aufeinanderfolgenden Kochtagen
@@ -86,6 +86,7 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 - Gibt es für die Planungswoche noch keine Vorschläge, zeigt die App die neusten vorhandenen (bis der Sonntags-Import in M5 steht).
 - Wochentage sind ISO-Nummern 1 (Montag) bis 7 (Sonntag), in `shopping_day` und `meal_plan_items.day`.
 - «Tage nach dem Einkauf» wird im Wochenkreis gezählt: (Kochtag − Einkaufstag + 7) mod 7.
+- Der Einkaufstag ist optional (Entscheid Mirko): `shopping_day` null = «Flexibel». Dann rechnet Regel 1 ab dem ersten Kochtag der Woche (`effectiveShoppingDay` in `src/lib/allocation.ts`), weil man spätestens dann einkauft. Woche, Planungsschritt und Einkaufsliste zeigen «Einkauf am …» nur mit festem Tag, sonst die Kalenderwoche.
 - Kochtage und Tage mit wenig Zeit wählt man jede Woche im Planungsschritt (Entscheid Mirko), es gibt keine Standard-Kochtage. Ohne Plan ist kein Tag vorausgewählt, bei «Auswahl ändern» die Tage des bestehenden Plans. Gespeichert werden sie nicht separat: Die Kochtage ergeben sich aus den Plan-Einträgen.
 
 **Zuteilung**
@@ -103,7 +104,7 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 
 **Datenbank**
 - Zusätzlich zu den Kernfeldern: `created_at`/`updated_at`, `recipe_ingredients.position` für die Reihenfolge, Unique-Constraints (ein Plan pro User und Woche, eine Position pro Schritt).
-- Neue User erhalten per Trigger `profiles`, `user_settings` (2 Portionen, Einkauf Mo, Aktivität normal) und den Standard-Vorrat (`is_pantry_default`).
+- Neue User erhalten per Trigger `profiles`, `user_settings` (2 Portionen, kein fester Einkaufstag, Aktivität normal) und den Standard-Vorrat (`is_pantry_default`).
 - `profiles.is_admin` kann ein User nicht selbst ändern.
 - Der Plan wird über die Funktion `save_meal_plan` atomar gespeichert (Plan anlegen bzw. Einträge ersetzen).
 
@@ -125,7 +126,7 @@ Entscheide aus M1/M2, mit Mirko abgestimmt.
 - Bewertung: siehe «Bewertung und Vorschläge». Bewertet wird am Ende des Kochmodus («Und, wie war’s?») und im Rezept («Wie war’s?»).
 - Wochenansicht als Kalender, radikal einfach: Titel mit der Kalenderwoche nach ISO 8601 («Woche 51», die Woche gehört zum Jahr ihres Donnerstags), darunter das Datum. Oben ein Wochenstreifen Mo–So im Stil des Logos (dunkelgrüne Fläche, gefüllter Lime-Kreis = Tag mit Gericht, leerer Kreis = freier Tag, Lime-Strich unter heute). Darunter eine Box pro Tag mit demselben Logo-Motiv als Markierung. Tage mit Gericht zeigen nur die kompakte Rezeptzeile (Titel, Zeit, Protein) und «Kochen»; nach dem Bewerten steht dort «Gekocht». Die Portionen sind in der Woche nicht verstellbar: Ein Plan übernimmt die Standard-Portionen aus dem Profil, das Rezeptdetail und der Kochmodus lassen sie pro Kochen anpassen. Freie Tage sind leise Boxen ohne Fläche; ab heute haben sie ein «+», das ein Rezept hinzufügt (zuerst die Vorschläge der Woche, dann weitere Rezepte, jeweils noch nicht eingeplante, mit den Standard-Portionen). «Heute» zeigt der dunkle Rahmen. Die Einkaufsliste steht als eigener Block unter den Tagen, «Auswahl ändern» als dezenter Textlink. Mit ‹ › lassen sich vergangene Wochen ansehen (nur lesen und kochen); geplant wird immer die Planungswoche.
 - Die Bewertungsfrage «Wie war’s?» steht nicht mehr in der Woche (zu viel); bewertet wird am Ende des Kochmodus und im Rezept.
-- Tab «Profil» (Route `/profil`, vorher «Küche» bzw. Einstellungen; `/kueche` und `/einstellungen` leiten um): Portionen, Proteinbedarf, Einkaufstag, Referenzwerte pro Portion, Nährwertquelle und Konto. Änderungen werden sofort gespeichert. Kochtage und Tage mit wenig Zeit stehen nicht mehr dort, sondern nur im Planungsschritt. Der Vorrat ist nicht mehr bearbeitbar; er bleibt auf der Einkaufsliste unter «Vorrat checken» (vorerst die Standardliste).
+- Tab «Profil» (Route `/profil`, vorher «Küche» bzw. Einstellungen; `/kueche` und `/einstellungen` leiten um): Portionen, Proteinbedarf, Einkaufstag («Flexibel» oder Mo–So; ein zweites Tippen auf den gewählten Tag hebt ihn auf), Referenzwerte pro Portion, Nährwertquelle und Konto. Änderungen werden sofort gespeichert. Kochtage und Tage mit wenig Zeit stehen nicht mehr dort, sondern nur im Planungsschritt. Der Vorrat ist nicht mehr bearbeitbar; er bleibt auf der Einkaufsliste unter «Vorrat checken» (vorerst die Standardliste).
 
 **Bewertung und Vorschläge**
 - Drei Stufen, die gespeicherten Werte bleiben gleich: `nie_wieder` = 💩 «Ungeniessbar», `gut` = 👌 «Solid», `favorit` = 👑 «Crème de la Crème». Unter jedem Knopf steht klein die Wirkung: «Kommt nicht mehr», «Kommt ab und zu», «Kommt oft». Labels umbrechen ab 320 px Breite sauber.

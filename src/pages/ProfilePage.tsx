@@ -236,17 +236,24 @@ function WeightField({ value, onSave }: { value: number | null; onSave: (kg: num
 
 function ShoppingDaySection({ settings }: { settings: UserSettings }) {
   const update = useUpdateSettings()
+  const day = settings.shopping_day
   return (
-    <Section title="Einkaufstag" description="Frische Zutaten plant die App kurz nach diesem Tag ein.">
+    <Section
+      title="Einkaufstag"
+      description="Frische Zutaten plant die App kurz nach dem Einkauf ein. Bei «Flexibel» gilt der erste Kochtag."
+    >
       <div className="flex flex-wrap gap-2">
-        {WEEKDAYS.map((day) => (
+        <ToggleChip pressed={day === null} onToggle={() => update.mutate({ shopping_day: null })}>
+          Flexibel
+        </ToggleChip>
+        {WEEKDAYS.map((weekday) => (
           <ToggleChip
-            key={day}
-            pressed={settings.shopping_day === day}
-            onToggle={() => update.mutate({ shopping_day: day })}
-            label={WEEKDAY_LONG[day]}
+            key={weekday}
+            pressed={day === weekday}
+            onToggle={() => update.mutate({ shopping_day: day === weekday ? null : weekday })}
+            label={WEEKDAY_LONG[weekday]}
           >
-            {WEEKDAY_SHORT[day]}
+            {WEEKDAY_SHORT[weekday]}
           </ToggleChip>
         ))}
       </div>

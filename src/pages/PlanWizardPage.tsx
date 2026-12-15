@@ -227,7 +227,14 @@ function PlanWizard({
   return (
     <>
       <BackLink onClick={() => goTo('recipes')} label="Rezepte" />
-      <PageHeader title="Kochtage" subtitle={`Einkauf am ${WEEKDAY_LONG[settings.shopping_day]}`} />
+      <PageHeader
+        title="Kochtage"
+        subtitle={
+          settings.shopping_day === null
+            ? `Woche ${isoWeekNumber(weekStart)} · ${formatWeekRange(weekStart)}`
+            : `Einkauf am ${WEEKDAY_LONG[settings.shopping_day]}`
+        }
+      />
 
       <section aria-labelledby="cooking-days" className="mb-7">
         <h2 id="cooking-days" className="font-bold">

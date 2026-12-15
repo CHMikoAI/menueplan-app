@@ -15,10 +15,12 @@ type SettingsRow = Pick<
   'user_id' | 'default_portions' | 'shopping_day' | 'body_weight_kg' | 'activity_level' | 'protein_target_g'
 >
 
-export type UserSettings = Omit<SettingsRow, 'shopping_day'> & { shopping_day: Weekday }
+/** `shopping_day` null: no fixed shopping day (optional, docs/SPEC.md «Einkaufstag»). */
+export type UserSettings = Omit<SettingsRow, 'shopping_day'> & { shopping_day: Weekday | null }
 
 function normalizeSettings(row: SettingsRow): UserSettings {
-  return { ...row, shopping_day: isWeekday(row.shopping_day) ? row.shopping_day : 1 }
+  const day = row.shopping_day
+  return { ...row, shopping_day: day !== null && isWeekday(day) ? day : null }
 }
 
 /**

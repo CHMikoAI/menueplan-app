@@ -247,7 +247,7 @@ function PlanView({
   const addItem = useAddPlanItem(weekStart)
   const [addingDay, setAddingDay] = useState<Weekday | null>(null)
   const itemsByDay = new Map(plan.items.map((item) => [item.day, item]))
-  const shoppingDate = dateOfWeekday(weekStart, settings.shopping_day)
+  const shoppingDay = settings.shopping_day
   const offer = weeklyOffer({ curatedIds: suggestedIds, allIds: [...recipes.keys()], ratings, previousWeekIds })
 
   return (
@@ -303,9 +303,11 @@ function PlanView({
             </span>
             <span className="flex-1">
               <span className="block font-bold">Einkaufsliste</span>
-              <span className="block text-sm opacity-80">
-                Einkauf am {WEEKDAY_LONG[settings.shopping_day]} {formatShortDate(shoppingDate)}
-              </span>
+              {shoppingDay !== null && (
+                <span className="block text-sm opacity-80">
+                  Einkauf am {WEEKDAY_LONG[shoppingDay]} {formatShortDate(dateOfWeekday(weekStart, shoppingDay))}
+                </span>
+              )}
             </span>
             <ChevronRightIcon className="size-5" />
           </Link>

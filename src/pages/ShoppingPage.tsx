@@ -19,7 +19,7 @@ import { CATEGORY_LABELS, CATEGORY_ORDER, WEEKDAY_LONG, WEEKDAY_SHORT } from '..
 import { buildShoppingList, planToShoppingLines, type PlannedRecipe, type ShoppingItem } from '../lib/shoppingList'
 import type { Category, IsoDate, Weekday } from '../lib/types'
 import { formatQuantity } from '../lib/units'
-import { dateOfWeekday, formatShortDate, formatWeekRange, getPlanningWeekStart } from '../lib/week'
+import { dateOfWeekday, formatShortDate, formatWeekRange, getPlanningWeekStart, isoWeekNumber } from '../lib/week'
 
 export function ShoppingPage() {
   const [weekStart] = useState(() => getPlanningWeekStart())
@@ -30,7 +30,7 @@ export function ShoppingPage() {
   const pantry = usePantry()
 
   const queries = [plan, recipes, settings, references, pantry]
-  const header = <PageHeader title="Einkauf" subtitle={`Woche ${formatWeekRange(weekStart)}`} />
+  const header = <PageHeader title="Einkauf" subtitle={weekLabel(weekStart)} />
 
   if (queries.some((q) => q.isPending)) {
     return (
@@ -72,6 +72,11 @@ export function ShoppingPage() {
   )
 }
 
+/** «Woche 51 · 14.12. – 20.12.», the subtitle without a fixed shopping day. */
+function weekLabel(weekStart: IsoDate): string {
+  return `Woche ${isoWeekNumber(weekStart)} · ${formatWeekRange(weekStart)}`
+}
+
 function NoPlan() {
   const navigate = useNavigate()
   return (
@@ -97,7 +102,7 @@ function ShoppingList({
 }: {
   plan: MealPlan
   weekStart: IsoDate
-  shoppingDay: Weekday
+  shoppingDay: Weekday | null
   recipes: Map<string, Recipe>
   references: ReferenceAmounts
   pantry: PantryEntry[]
@@ -130,13 +135,15 @@ function ShoppingList({
   const onToggle = (item: ShoppingItem) => toggleCheck.mutate({ itemKey: item.key, checked: !checked.has(item.key) })
   const syncError = toggleCheck.isError || toggleManual.isError || deleteManual.isError
 
-  const shoppingDate = dateOfWeekday(weekStart, shoppingDay)
-
   return (
     <>
       <PageHeader
         title="Einkauf"
-        subtitle={`Einkauf am ${WEEKDAY_LONG[shoppingDay]} ${formatShortDate(shoppingDate)}`}
+        subtitle={
+          shoppingDay === null
+            ? weekLabel(weekStart)
+            : `Einkauf am ${WEEKDAY_LONG[shoppingDay]} ${formatShortDate(dateOfWeekday(weekStart, shoppingDay))}`
+        }
       />
 
       <Progress done={done} total={total} />

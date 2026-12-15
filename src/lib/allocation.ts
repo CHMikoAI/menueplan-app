@@ -12,7 +12,8 @@ export type AllocationRecipe = {
 export type AllocationInput = {
   recipes: readonly AllocationRecipe[]
   cookingDays: readonly Weekday[]
-  shoppingDay: Weekday
+  /** `null`: no fixed shopping day, see effectiveShoppingDay. */
+  shoppingDay: Weekday | null
   shortDays: readonly Weekday[]
   freshMaxDays?: number
 }
@@ -41,6 +42,15 @@ function compareCost(a: Cost, b: Cost): number {
   return 0
 }
 
+/**
+ * The day rule 1 counts from: the user's shopping day, or without a fixed one the first cooking
+ * day of the week (shopping for the plan right before cooking starts).
+ */
+export function effectiveShoppingDay(shoppingDay: Weekday | null, cookingDays: readonly Weekday[]): Weekday {
+  if (shoppingDay !== null) return shoppingDay
+  return cookingDays.length > 0 ? (Math.min(...cookingDays) as Weekday) : 1
+}
+
 /** Frisch recipes planned later than allowed after the shopping day (rule 1). */
 export function findFreshnessViolations(
   assignments: readonly Assignment[],
@@ -59,6 +69,7 @@ export function findFreshnessViolations(
 
 /**
  * Allocates the chosen recipes to the cooking days (docs/SPEC.md, «Automatische Zuteilung»).
+ * Without a shopping day, rule 1 counts from the first cooking day (effectiveShoppingDay).
  * All injective mappings recipe -> day are evaluated. Costs, compared in this order:
  * 1. rule 1 (hard): days beyond the freshness limit (0 when the rule can be met)
  * 2. rule 2 + 3 (soft): active minutes on short days + penalty for the same protein source
@@ -66,10 +77,11 @@ export function findFreshnessViolations(
  * 3. tie-breakers: frisch recipes as early as possible, then fill early cooking days first
  */
 export function allocate(input: AllocationInput): AllocationResult {
-  const { recipes, shoppingDay } = input
+  const { recipes } = input
   const freshMax = input.freshMaxDays ?? FRESH_MAX_DAYS_AFTER_SHOPPING
   const days = [...new Set(input.cookingDays)].sort((a, b) => a - b)
   const shortDays = new Set(input.shortDays)
+  const shoppingDay = effectiveShoppingDay(input.shoppingDay, days)
 
   if (recipes.length > days.length || recipes.length > MAX_RECIPES) {
     return { status: 'too_many_recipes', recipeCount: recipes.length, dayCount: days.length }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocate, findFreshnessViolations, type AllocationRecipe } from './allocation'
+import { allocate, effectiveShoppingDay, findFreshnessViolations, type AllocationRecipe } from './allocation'
 import type { Weekday } from './types'
 
 const lachs: AllocationRecipe = { id: 'lachs', freshness: 'frisch', protein_source: 'fisch', active_minutes: 15 }
@@ -101,6 +101,19 @@ describe('allocate', () => {
     expect(dayOf(result, 'lachs')).toBe(4)
   })
 
+  it('counts from the first cooking day without a shopping day', () => {
+    // Cooking Tue/Thu/Sat: Tuesday counts as the shopping day, so both frisch recipes fit (0 and 2 days).
+    const flexible = allocate({ recipes: [dal, lachs, teriyaki], cookingDays: [6, 2, 4], shoppingDay: null, shortDays: [] })
+    if (flexible.status !== 'ok') throw new Error('expected ok')
+    expect(flexible.violations).toEqual([])
+    expect(dayOf(flexible, 'dal')).toBe(6)
+
+    // The same week with shopping on Monday: Thursday is 3 days later, one frisch recipe is too late.
+    const monday = allocate({ recipes: [dal, lachs, teriyaki], cookingDays: [2, 4, 6], shoppingDay: 1, shortDays: [] })
+    if (monday.status !== 'ok') throw new Error('expected ok')
+    expect(monday.violations).toHaveLength(1)
+  })
+
   it('ignores duplicate cooking days and handles empty input', () => {
     expect(allocate({ recipes: [], cookingDays: [1, 1, 3], shoppingDay: 1, shortDays: [] })).toEqual({
       status: 'ok',
@@ -108,6 +121,7 @@ describe('allocate', () => {
       violations: [],
     })
     expect(allocate({ recipes: [dal], cookingDays: [], shoppingDay: 1, shortDays: [] }).status).toBe('too_many_recipes')
+    expect(allocate({ recipes: [dal], cookingDays: [], shoppingDay: null, shortDays: [] }).status).toBe('too_many_recipes')
   })
 
   it('handles the maximum of 7 recipes on 7 days', () => {
@@ -134,5 +148,16 @@ describe('findFreshnessViolations', () => {
       2,
     )
     expect(violations).toEqual([{ recipeId: 'lachs', day: 5, daysAfterShopping: 4 }])
+  })
+})
+
+describe('effectiveShoppingDay', () => {
+  it('uses the shopping day when there is one', () => {
+    expect(effectiveShoppingDay(4, [1, 3, 5])).toBe(4)
+  })
+
+  it('falls back to the first cooking day', () => {
+    expect(effectiveShoppingDay(null, [5, 3, 6])).toBe(3)
+    expect(effectiveShoppingDay(null, [])).toBe(1)
   })
 })
