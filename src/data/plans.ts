@@ -9,7 +9,7 @@ export type MealPlan = { id: string; week_start: IsoDate; items: PlanItem[] }
 export type PlanItemInput = { recipe_id: string; day: Weekday; portions: number }
 
 /** Id prefix of an item that is added but not saved yet. */
-export const PENDING_PREFIX = 'pending-'
+const PENDING_PREFIX = 'pending-'
 
 export const MIN_PORTIONS = 1
 export const MAX_PORTIONS = 12
@@ -53,29 +53,6 @@ export function useSaveMealPlan(weekStart: IsoDate) {
       return data
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planKey(userId, weekStart) }),
-  })
-}
-
-export function useUpdatePortions(weekStart: IsoDate) {
-  const userId = useUserId()
-  const queryClient = useQueryClient()
-  const key = planKey(userId, weekStart)
-
-  return useMutation({
-    mutationFn: async ({ itemId, portions }: { itemId: string; portions: number }) => {
-      const { error } = await supabase.from('meal_plan_items').update({ portions }).eq('id', itemId)
-      if (error) throw error
-    },
-    onMutate: async ({ itemId, portions }) => {
-      await queryClient.cancelQueries({ queryKey: key })
-      const previous = queryClient.getQueryData<MealPlan | null>(key)
-      queryClient.setQueryData<MealPlan | null>(key, (plan) =>
-        plan ? { ...plan, items: plan.items.map((i) => (i.id === itemId ? { ...i, portions } : i)) } : plan,
-      )
-      return { previous }
-    },
-    onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 }
 

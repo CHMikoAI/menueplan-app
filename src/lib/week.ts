@@ -56,6 +56,19 @@ export function formatDate(date: Date): string {
   return `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`
 }
 
+/**
+ * ISO 8601 week number (1–53) of the week starting at `weekStart`. A week belongs to the
+ * year that contains its Thursday, so 28.12.2026 is week 53 and 4.1.2027 is week 1.
+ */
+export function isoWeekNumber(weekStart: IsoDate): number {
+  const date = parseIsoDate(weekStart)
+  const thursday = addDays(date, 4 - isoWeekday(date))
+  const januaryFirst = new Date(thursday.getFullYear(), 0, 1)
+  // Rounded because a day across a daylight saving switch has 23 or 25 hours.
+  const dayOfYear = Math.round((thursday.getTime() - januaryFirst.getTime()) / 86_400_000)
+  return Math.floor(dayOfYear / 7) + 1
+}
+
 /** Label like `30.11. – 6.12.` for the week starting at `weekStart`. */
 export function formatWeekRange(weekStart: IsoDate): string {
   const start = parseIsoDate(weekStart)

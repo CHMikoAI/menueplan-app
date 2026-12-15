@@ -11,7 +11,7 @@ import { allocate } from '../lib/allocation'
 import { WEEKDAYS, WEEKDAY_LONG, WEEKDAY_SHORT } from '../lib/constants'
 import { recipeNutritionPerPortion, roundNutrition } from '../lib/nutrition'
 import type { IsoDate, Weekday } from '../lib/types'
-import { formatShortDate, formatWeekRange, getPlanningWeekStart, parseIsoDate } from '../lib/week'
+import { formatShortDate, formatWeekRange, getPlanningWeekStart, isoWeekNumber, parseIsoDate } from '../lib/week'
 
 export function PlanWizardPage() {
   const [weekStart] = useState(() => getPlanningWeekStart())
@@ -131,7 +131,10 @@ function PlanWizard({
     return (
       <>
         <BackLink to="/woche" label="Woche" />
-        <PageHeader title="Rezepte wählen" subtitle={`Woche ${formatWeekRange(weekStart)}`} />
+        <PageHeader
+          title="Rezepte wählen"
+          subtitle={`Woche ${isoWeekNumber(weekStart)} · ${formatWeekRange(weekStart)}`}
+        />
 
         {suggestions.isFallback && suggestions.weekStart && (
           <div className="mb-4">

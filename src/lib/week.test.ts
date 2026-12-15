@@ -8,6 +8,7 @@ import {
   shiftWeek,
   formatWeekRange,
   getPlanningWeekStart,
+  isoWeekNumber,
   isoWeekday,
   parseIsoDate,
   toIsoDate,
@@ -82,5 +83,26 @@ describe('calendar helpers', () => {
     expect(isInWeek(new Date(2026, 11, 6, 23, 59), '2026-11-30')).toBe(true)
     expect(isInWeek(new Date(2026, 11, 7, 0, 0), '2026-11-30')).toBe(false)
     expect(isInWeek(new Date(2026, 10, 29, 23, 0), '2026-11-30')).toBe(false)
+  })
+})
+
+describe('isoWeekNumber', () => {
+  it('numbers weeks by their Thursday (ISO 8601)', () => {
+    expect(isoWeekNumber('2026-12-14')).toBe(51)
+    expect(isoWeekNumber('2026-01-05')).toBe(2) // 1.1.2026 is a Thursday, so week 1 starts on 29.12.2025
+    expect(isoWeekNumber('2025-12-29')).toBe(1)
+  })
+
+  it('handles weeks 52 and 53 at the turn of the year', () => {
+    expect(isoWeekNumber('2026-12-28')).toBe(53) // 2026 starts on a Thursday: 53 weeks
+    expect(isoWeekNumber('2027-01-04')).toBe(1)
+    expect(isoWeekNumber('2027-12-27')).toBe(52)
+    expect(isoWeekNumber('2020-12-28')).toBe(53) // leap year starting on a Wednesday
+  })
+
+  it('is not thrown off by daylight saving time', () => {
+    expect(isoWeekNumber('2026-03-23')).toBe(13) // week of the switch to summer time (29.3.)
+    expect(isoWeekNumber('2026-03-30')).toBe(14)
+    expect(isoWeekNumber('2026-10-26')).toBe(44) // week of the switch back (25.10. is a Sunday)
   })
 })

@@ -1,18 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { BasketIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, PotIcon } from '../components/icons'
-import { PortionStepper, RecipeRow } from '../components/recipe'
+import { RecipeRow } from '../components/recipe'
 import { Button, Card, ErrorState, LoadingState, Notice, PageHeader, Sheet } from '../components/ui'
-import {
-  MAX_PORTIONS,
-  MIN_PORTIONS,
-  PENDING_PREFIX,
-  useAddPlanItem,
-  useMealPlan,
-  useUpdatePortions,
-  type MealPlan,
-  type PlanItem,
-} from '../data/plans'
+import { useAddPlanItem, useMealPlan, type MealPlan, type PlanItem } from '../data/plans'
 import { useRatings, type RatingEntry } from '../data/ratings'
 import { useRecipeMap, type Recipe } from '../data/recipes'
 import { useReferenceAmounts, useUserSettings, type ReferenceAmounts, type UserSettings } from '../data/settings'
@@ -27,6 +18,7 @@ import {
   formatWeekRange,
   getPlanningWeekStart,
   isInWeek,
+  isoWeekNumber,
   shiftWeek,
   toIsoDate,
   type DayStatus,
@@ -55,7 +47,7 @@ export function WeekPage() {
 
   const header = (
     <PageHeader
-      title="Woche"
+      title={`Woche ${isoWeekNumber(weekStart)}`}
       subtitle={isPlanningWeek ? formatWeekRange(weekStart) : `${formatWeekRange(weekStart)} · vergangen`}
       action={
         <div className="flex gap-1.5">
@@ -247,7 +239,6 @@ function PlanView({
   ratings: Map<string, RatingEntry> | undefined
 }) {
   const navigate = useNavigate()
-  const updatePortions = useUpdatePortions(weekStart)
   const addItem = useAddPlanItem(weekStart)
   const [addingDay, setAddingDay] = useState<Weekday | null>(null)
   const itemsByDay = new Map(plan.items.map((item) => [item.day, item]))
@@ -271,11 +262,9 @@ function PlanView({
                 status={status}
                 item={item}
                 recipe={recipe}
-                editable={isPlanningWeek}
                 protein={proteinFor(recipe, item.portions, references)}
                 cooked={rating ? isInWeek(rating.cooked_at, weekStart) : false}
                 rating={rating}
-                onPortionsChange={(portions) => updatePortions.mutate({ itemId: item.id, portions })}
               />
             )
           }
@@ -291,7 +280,7 @@ function PlanView({
         })}
       </ol>
 
-      {(updatePortions.isError || addItem.isError) && (
+      {addItem.isError && (
         <Notice tone="warning" title="Nicht gespeichert">
           Prüfe deine Verbindung und versuche es nochmals.
         </Notice>
@@ -371,31 +360,26 @@ function DayHeader({
 
 const todayRing = (status: DayStatus) => (status === 'today' ? 'ring-2 ring-primary' : 'ring-1 ring-line')
 
-/** A day with a dish: recipe, «Kochen» and portions. Nothing else. */
+/** A day with a dish: the recipe and «Kochen» (or «Gekocht»). Nothing else. */
 function MealDay({
   day,
   date,
   status,
   item,
   recipe,
-  editable,
   protein,
   cooked,
   rating,
-  onPortionsChange,
 }: {
   day: Weekday
   date: Date
   status: DayStatus
   item: PlanItem
   recipe: Recipe
-  editable: boolean
   protein: number
   cooked: boolean
   rating: RatingEntry | undefined
-  onPortionsChange: (portions: number) => void
 }) {
-  const pending = item.id.startsWith(PENDING_PREFIX)
   return (
     <li id={`tag-${day}`} className="scroll-mt-4">
       <article className={`rounded-3xl bg-card p-4 shadow-sm ${todayRing(status)}`}>
@@ -408,7 +392,7 @@ function MealDay({
           <RecipeRow recipe={recipe} protein={protein} />
         </Link>
 
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-3">
           {cooked && rating ? (
             <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent">
               <CheckIcon className="size-4" strokeWidth={3} />
@@ -424,16 +408,6 @@ function MealDay({
               <PotIcon className="size-5" />
               Kochen
             </Link>
-          )}
-          {editable && !cooked && (
-            <PortionStepper
-              compact
-              value={item.portions}
-              min={MIN_PORTIONS}
-              max={MAX_PORTIONS}
-              disabled={pending}
-              onChange={onPortionsChange}
-            />
           )}
         </div>
       </article>
