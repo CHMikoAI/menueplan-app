@@ -106,71 +106,97 @@ function PortionsSection({ settings }: { settings: UserSettings }) {
 
 const ACTIVITY_LABELS: Record<ActivityLevel, string> = { normal: 'Normal', sport: 'Sport' }
 
+/**
+ * Protein target, simple by default: the result on top (the same lime tile as in a recipe),
+ * below only body weight and activity. An own value is the exception, behind «Wert selbst
+ * festlegen»; while it applies, the tile becomes a stepper and weight and activity step back.
+ */
 function ProteinSection({ settings }: { settings: UserSettings }) {
   const update = useUpdateSettings()
   const target = dailyProteinTarget(settings)
+  const [editing, setEditing] = useState(false)
+  const ownMode = editing || target.source === 'own'
   const perKg = formatNumber(PROTEIN_PER_KG[settings.activity_level])
 
-  const hint =
-    target.source === 'own'
-      ? 'Eigener Wert'
-      : target.source === 'body_weight'
-        ? `${settings.body_weight_kg} kg × ${perKg} g`
-        : 'Standardwert, bis du dein Gewicht eingibst'
+  const basis = ownMode
+    ? 'Eigener Wert'
+    : target.source === 'body_weight'
+      ? `${settings.body_weight_kg} kg × ${perKg} g pro kg`
+      : 'Standardwert, bis du dein Gewicht eingibst'
 
   // Changing the value makes it the own target; landing on the computed value removes it again.
   function changeTarget(direction: 'up' | 'down') {
+    // Stays in this mode, also when the value lands on the computed one, so the stepper does not vanish.
+    setEditing(true)
     const next = stepProteinTarget(target.grams, direction)
     update.mutate({ protein_target_g: next === target.computedGrams ? null : next })
   }
 
   return (
-    <Section title="Proteinbedarf" description="Daraus rechnet die App den Anteil pro Portion.">
-      <WeightField
-        key={settings.body_weight_kg ?? 'none'}
-        value={settings.body_weight_kg}
-        onSave={(kg) => update.mutate({ body_weight_kg: kg })}
-      />
-
-      <div className="flex min-h-14 items-center justify-between gap-3">
-        <span className="font-semibold">Aktivität</span>
-        <div className="flex gap-2">
-          {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map((level) => (
-            <ToggleChip
-              key={level}
-              pressed={settings.activity_level === level}
-              onToggle={() => update.mutate({ activity_level: level })}
-            >
-              {ACTIVITY_LABELS[level]}
-            </ToggleChip>
-          ))}
-        </div>
+    <Section title="Proteinbedarf" description="Für «% Tagesbedarf» in den Rezepten.">
+      <div className="rounded-2xl bg-accent p-4 text-on-accent">
+        <p className="text-xs font-bold tracking-wide uppercase">Pro Tag</p>
+        {ownMode ? (
+          <div className="mt-2">
+            <NumberStepper
+              value={target.grams}
+              min={PROTEIN_TARGET_RANGE.min}
+              max={PROTEIN_TARGET_RANGE.max}
+              step={PROTEIN_TARGET_STEP}
+              format={(n) => <span className="px-2 text-xl font-extrabold">{n} g</span>}
+              decreaseLabel="Proteinbedarf: weniger"
+              increaseLabel="Proteinbedarf: mehr"
+              onChange={(value) => changeTarget(value > target.grams ? 'up' : 'down')}
+            />
+          </div>
+        ) : (
+          <p className="mt-0.5 text-4xl font-extrabold tracking-tight tabular-nums">{target.grams} g</p>
+        )}
+        <p className="mt-1.5 text-sm">{basis}</p>
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-4">
-        <div className="min-w-0">
-          <p className="font-semibold">Pro Tag</p>
-          <p className="text-sm text-ink-muted">{hint}</p>
-        </div>
-        <NumberStepper
-          value={target.grams}
-          min={PROTEIN_TARGET_RANGE.min}
-          max={PROTEIN_TARGET_RANGE.max}
-          step={PROTEIN_TARGET_STEP}
-          format={(n) => `${n} g`}
-          decreaseLabel="Proteinbedarf: weniger"
-          increaseLabel="Proteinbedarf: mehr"
-          onChange={(value) => changeTarget(value > target.grams ? 'up' : 'down')}
-        />
-      </div>
-      {target.source === 'own' && (
+      {ownMode ? (
         <button
           type="button"
-          onClick={() => update.mutate({ protein_target_g: null })}
-          className="mt-1 min-h-11 text-sm font-semibold text-ink-muted underline underline-offset-2 hover:text-ink"
+          onClick={() => {
+            setEditing(false)
+            if (target.source === 'own') update.mutate({ protein_target_g: null })
+          }}
+          className="mt-2 min-h-11 text-sm font-semibold text-ink-muted underline underline-offset-2 hover:text-ink"
         >
           Zurück auf berechnete {target.computedGrams} g
         </button>
+      ) : (
+        <>
+          <div className="mt-2">
+            <WeightField
+              key={settings.body_weight_kg ?? 'none'}
+              value={settings.body_weight_kg}
+              onSave={(kg) => update.mutate({ body_weight_kg: kg })}
+            />
+          </div>
+          <div className="flex min-h-14 items-center justify-between gap-3">
+            <span className="font-semibold">Aktivität</span>
+            <div className="flex gap-2">
+              {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map((level) => (
+                <ToggleChip
+                  key={level}
+                  pressed={settings.activity_level === level}
+                  onToggle={() => update.mutate({ activity_level: level })}
+                >
+                  {ACTIVITY_LABELS[level]}
+                </ToggleChip>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="min-h-11 text-sm font-semibold text-ink-muted underline underline-offset-2 hover:text-ink"
+          >
+            Wert selbst festlegen
+          </button>
+        </>
       )}
       <SaveError show={update.isError} />
     </Section>
