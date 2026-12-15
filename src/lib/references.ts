@@ -6,8 +6,6 @@ export type ReferenceAmounts = Partial<Record<ReferenceType, number>>
 export type ReferenceDefinition = {
   /** The question in the profile, as a concrete example. */
   label: string
-  /** What else the value applies to. */
-  scope: string
   /** Standard in g per portion, uncooked. */
   standardGrams: number
   /** Step of the stepper in g. */
@@ -24,49 +22,41 @@ export type ReferenceDefinition = {
 export const REFERENCE_TYPES = {
   pasta_hauptgang: {
     label: 'Pasta für eine Carbonara',
-    scope: 'Gilt für alle Pastagerichte.',
     standardGrams: 100,
     step: 5,
   },
   pasta_beilage: {
     label: 'Pasta als Beilage',
-    scope: 'Zum Beispiel zu Geschnetzeltem oder Gulasch.',
     standardGrams: 60,
     step: 5,
   },
   reis: {
     label: 'Reis für ein Thai Curry',
-    scope: 'Gilt für Reis zu Curry, Chili oder Bowl.',
     standardGrams: 75,
     step: 5,
   },
   kartoffeln: {
     label: 'Kartoffeln als Beilage',
-    scope: 'Auch für Süsskartoffeln.',
     standardGrams: 250,
     step: 25,
   },
   couscous_quinoa: {
     label: 'Couscous für eine Bowl',
-    scope: 'Auch für Quinoa und Bulgur.',
     standardGrams: 70,
     step: 5,
   },
   hackfleisch: {
     label: 'Hackfleisch für eine Bolognese',
-    scope: 'Gilt für alle Gerichte mit Hackfleisch.',
     standardGrams: 125,
     step: 5,
   },
   fleisch: {
     label: 'Poulet für ein Geschnetzeltes',
-    scope: 'Auch für Rind und Schwein, am Stück oder geschnetzelt.',
     standardGrams: 125,
     step: 5,
   },
   fisch: {
     label: 'Lachs für ein Ofengericht',
-    scope: 'Auch für anderen Fisch und Crevetten.',
     standardGrams: 125,
     step: 5,
   },

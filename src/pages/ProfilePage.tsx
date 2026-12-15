@@ -1,9 +1,9 @@
 import { useId, useState, type ReactNode } from 'react'
 import { AUTO_LOGIN_EMAIL } from '../auth/autoLogin'
 import { useAuth } from '../auth/useAuth'
-import { AlertIcon, ChevronRightIcon } from '../components/icons'
-import { Chip, NumberStepper, PortionStepper, ToggleChip } from '../components/recipe'
-import { Button, Card, ErrorState, LoadingState, Notice, PageHeader, Sheet } from '../components/ui'
+import { AlertIcon } from '../components/icons'
+import { NumberStepper, PortionStepper, ToggleChip } from '../components/recipe'
+import { Button, Card, ErrorState, LoadingState, Notice, PageHeader } from '../components/ui'
 import { MAX_PORTIONS, MIN_PORTIONS } from '../data/plans'
 import {
   useReferenceAmounts,
@@ -288,11 +288,14 @@ function ShoppingDaySection({ settings }: { settings: UserSettings }) {
   )
 }
 
+/**
+ * Reference amounts with the stepper right in the row, so it is obvious they can be changed.
+ * Own values are highlighted; the line below then names the standard.
+ */
 function ReferenceSection({ references }: { references: ReferenceAmounts }) {
   const setReference = useSetReferenceAmount()
-  const [open, setOpen] = useState<ReferenceType | null>(null)
 
-  function change(type: ReferenceType, grams: number | null) {
+  function change(type: ReferenceType, grams: number) {
     // The standard is not stored as an own value, so it follows later changes of the standard.
     const own = grams === REFERENCE_TYPES[type].standardGrams ? null : grams
     setReference.mutate({ referenceType: type, grams: own })
@@ -303,87 +306,42 @@ function ReferenceSection({ references }: { references: ReferenceAmounts }) {
       title="Referenzwerte pro Portion"
       description="Gramm pro Portion, ungekocht. Gelten für alle ähnlichen Rezepte."
     >
-      <ul className="-mx-2 divide-y divide-line">
+      <ul className="divide-y divide-line">
         {REFERENCE_TYPE_ORDER.map((type) => {
-          const { label, standardGrams } = REFERENCE_TYPES[type]
+          const { label, standardGrams, step } = REFERENCE_TYPES[type]
           const own = references[type]
           return (
-            <li key={type}>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() => setOpen(type)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-ink/5"
-              >
-                <span className="min-w-0">
-                  <span className="block font-semibold">{label}</span>
-                  {own !== undefined && <span className="block text-sm text-ink-muted">Standard: {standardGrams} g</span>}
-                </span>
-                <span className="flex shrink-0 items-center gap-1">
-                  {own !== undefined ? (
-                    <Chip tone="accent">{own} g</Chip>
-                  ) : (
-                    <span className="text-sm text-ink-muted tabular-nums">{standardGrams} g</span>
-                  )}
-                  <ChevronRightIcon className="size-5 text-ink-muted" />
-                </span>
-              </button>
+            <li key={type} className="flex min-h-16 items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="font-semibold hyphens-auto">{label}</p>
+                {own !== undefined && <p className="text-sm text-ink-muted">Standard: {standardGrams}&nbsp;g</p>}
+              </div>
+              <div className="shrink-0">
+                <NumberStepper
+                  value={own ?? standardGrams}
+                  min={REFERENCE_GRAMS_RANGE.min}
+                  max={REFERENCE_GRAMS_RANGE.max}
+                  step={step}
+                  format={(n) =>
+                    own === undefined ? (
+                      `${n} g`
+                    ) : (
+                      <span className="rounded-full bg-accent px-2 py-0.5 whitespace-nowrap text-on-accent">
+                        {n} g<span className="sr-only"> (eigener Wert)</span>
+                      </span>
+                    )
+                  }
+                  decreaseLabel={`${label}: ${step} g weniger`}
+                  increaseLabel={`${label}: ${step} g mehr`}
+                  onChange={(grams) => change(type, grams)}
+                />
+              </div>
             </li>
           )
         })}
       </ul>
       <SaveError show={setReference.isError} />
-
-      {open && (
-        <ReferenceSheet
-          type={open}
-          own={references[open]}
-          onChange={(grams) => change(open, grams)}
-          onClose={() => setOpen(null)}
-        />
-      )}
     </Section>
-  )
-}
-
-function ReferenceSheet({
-  type,
-  own,
-  onChange,
-  onClose,
-}: {
-  type: ReferenceType
-  own: number | undefined
-  onChange: (grams: number | null) => void
-  onClose: () => void
-}) {
-  const { label, scope, standardGrams, step } = REFERENCE_TYPES[type]
-  const grams = own ?? standardGrams
-  return (
-    <Sheet open onClose={onClose} title={label}>
-      <p className="px-1 text-sm text-ink-muted">{scope} Gramm pro Portion, ungekocht.</p>
-      <div className="mt-6 flex justify-center">
-        <NumberStepper
-          value={grams}
-          min={REFERENCE_GRAMS_RANGE.min}
-          max={REFERENCE_GRAMS_RANGE.max}
-          step={step}
-          format={(n) => `${n} g`}
-          decreaseLabel={`${label}: ${step} g weniger`}
-          increaseLabel={`${label}: ${step} g mehr`}
-          onChange={onChange}
-        />
-      </div>
-      <div className="mt-5 flex min-h-12 items-center justify-center pb-2">
-        {own === undefined ? (
-          <p className="text-sm text-ink-muted">Das ist der Standard.</p>
-        ) : (
-          <Button variant="secondary" onClick={() => onChange(null)}>
-            Standard verwenden ({standardGrams} g)
-          </Button>
-        )}
-      </div>
-    </Sheet>
   )
 }
 
