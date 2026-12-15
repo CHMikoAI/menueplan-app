@@ -257,10 +257,13 @@ function ShoppingRow({ item, checked, onToggle }: { item: ShoppingItem; checked:
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="flex min-h-12 flex-1 items-center justify-between gap-3 pr-3 text-left"
+          className={`flex min-h-12 flex-1 items-center justify-between gap-3 pr-3 text-left ${
+            checked ? 'text-ink-muted' : ''
+          }`}
         >
-          <span className={checked ? 'text-ink-muted line-through' : ''}>{item.name}</span>
-          <span className={`shrink-0 font-semibold tabular-nums ${checked ? 'text-ink-muted' : ''}`}>
+          {/* A ticked row is struck through as a whole, quantity included. */}
+          <span className={checked ? 'line-through' : ''}>{item.name}</span>
+          <span className={`shrink-0 font-semibold tabular-nums ${checked ? 'line-through' : ''}`}>
             {formatQuantity(item.quantity)}
           </span>
         </button>
