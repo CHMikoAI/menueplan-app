@@ -403,6 +403,7 @@ export type Database = {
           id: string
           image_url: string | null
           protein_source: Database["public"]["Enums"]["protein_source"]
+          status: Database["public"]["Enums"]["recipe_status"]
           tags: string[]
           title: string
           total_minutes: number
@@ -418,6 +419,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           protein_source: Database["public"]["Enums"]["protein_source"]
+          status?: Database["public"]["Enums"]["recipe_status"]
           tags?: string[]
           title: string
           total_minutes: number
@@ -432,6 +434,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           protein_source?: Database["public"]["Enums"]["protein_source"]
+          status?: Database["public"]["Enums"]["recipe_status"]
           tags?: string[]
           title?: string
           total_minutes?: number
@@ -579,6 +582,7 @@ export type Database = {
         Args: { p_items: Json; p_week_start: string }
         Returns: string
       }
+      verify_image_import_token: { Args: { token: string }; Returns: boolean }
     }
     Enums: {
       activity_level: "normal" | "sport"
@@ -600,6 +604,7 @@ export type Database = {
         | "huelsenfruechte"
         | "eier_milch"
       rating_value: "nie_wieder" | "gut" | "favorit"
+      recipe_status: "entwurf" | "veroeffentlicht"
       reference_type:
         | "pasta_hauptgang"
         | "pasta_beilage"
@@ -767,6 +772,7 @@ export const Constants = {
         "eier_milch",
       ],
       rating_value: ["nie_wieder", "gut", "favorit"],
+      recipe_status: ["entwurf", "veroeffentlicht"],
       reference_type: [
         "pasta_hauptgang",
         "pasta_beilage",

@@ -4,7 +4,7 @@ Referenz für alle Meilensteine. Ursprung: Anhang A des Auftrags «Menüplan-App
 
 ## Datenmodell
 
-Alle User-Daten hängen an `auth.uid()`. Rezepte und Zutaten können alle eingeloggten User lesen. Schreiben dürfen nur Admins (`profiles.is_admin`) bzw. Seed und Import mit Service-Key.
+Alle User-Daten hängen an `auth.uid()`. Veröffentlichte Rezepte und alle Zutaten können alle eingeloggten User lesen, Entwürfe nur Admins. Schreiben dürfen nur Admins (`profiles.is_admin`) bzw. Seed und Import mit Service-Key.
 
 | Tabelle | Kernfelder |
 |---|---|
@@ -13,7 +13,7 @@ Alle User-Daten hängen an `auth.uid()`. Rezepte und Zutaten können alle eingel
 | user_reference_amounts | user_id, reference_type, grams_per_portion |
 | user_pantry | user_id, ingredient_id |
 | ingredients | id, name, category, default_unit, grams_per_piece, kcal/protein/carbs/fat/fiber pro 100 g, nutrition_source (`schaetzung` \| `blv`), is_pantry_default |
-| recipes | id, title, description, image_url, base_portions, active_minutes, total_minutes, freshness (`frisch` \| `robust`), protein_source, cuisine, tags[] |
+| recipes | id, title, description, image_url, base_portions, active_minutes, total_minutes, freshness (`frisch` \| `robust`), protein_source, cuisine, tags[], status (`entwurf` \| `veroeffentlicht`) |
 | recipe_ingredients | recipe_id, ingredient_id, amount, unit, reference_type, note |
 | recipe_steps | recipe_id, position, title, content, timer_seconds |
 | weekly_suggestions | week_start (Montag), recipe_id, position |

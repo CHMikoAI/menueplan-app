@@ -50,6 +50,15 @@ Edit `supabase/nutrition/mapping.json` to map new ingredients (BLV food id via
 The BLV source note must stay visible with every full nutrition table (the recipe's «Nährwerte pro Portion» box)
 and in «Profil → Nährwerte».
 
+Recipes and photos: new recipes start as drafts (`recipes.status = 'entwurf'`), which only admins
+(`profiles.is_admin`) can read; only the admin publishes them (`veroeffentlicht`). The test account is no admin,
+so drafts never show in the app during the test phase. A photo is imported with
+`select private.import_recipe_image('<recipe id>', '<image url>')` (SQL as admin or service role): the database
+calls the Edge Function `import-recipe-image` via pg_net with a token from the vault. It accepts only the image
+generator's CDN host (`ALLOWED_HOSTS`), keeps the original under `recipe-images/originals/` and sets
+`recipes.image_url` to a 1200 px JPEG (cached for a year; the `?v=` parameter changes with every import).
+Deploy the function with `verify_jwt` off (`supabase/config.jsonc`, MCP `deploy_edge_function`).
+
 Deployment: Vercel builds `main` automatically. `vercel.json` rewrites every path to `index.html`
 (client-side routing); without it a reload on e.g. `/woche` returns Vercel's 404 `NOT_FOUND`.
 New URLs (e.g. a Vercel domain) must be added to Supabase Auth → URL Configuration → Redirect URLs.
@@ -98,10 +107,11 @@ supabase/
   nutrition.sql generated nutrition values (BLV), runs after seed.sql
   nutrition/   mapping.json (ingredient -> BLV food) and blv-snapshot.json
   templates/   magic_link.html (login mail, also pasted into the dashboard)
-  config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173, login mail)
+  functions/   import-recipe-image: Edge Function (Deno) that stores a recipe photo, called by the database
+  config.jsonc local CLI config (auth: signup disabled, redirect localhost:5173, login mail, function verify_jwt)
 public/        icon.svg (logo) and the PNG app icons rendered from it
 scripts/       nutrition-import.mjs (no dependencies)
-api/           keep-alive.ts: Vercel Function for the daily keep-alive cron (the only server code)
+api/           keep-alive.ts: Vercel Function for the daily keep-alive cron (the only Vercel server code)
 vercel.json    SPA rewrite to index.html (functions under /api take precedence), daily keep-alive cron
 docs/SPEC.md   product spec
 ```

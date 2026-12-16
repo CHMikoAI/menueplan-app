@@ -474,6 +474,14 @@
     // },
   },
 
+  // import-recipe-image is called by the database (private.import_recipe_image via pg_net) with a
+  // token from the vault, not with a user JWT. Deployed with verify_jwt off, keep it that way.
+  "functions": {
+    "import-recipe-image": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
