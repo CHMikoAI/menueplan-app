@@ -64,14 +64,11 @@ Wertebereiche:
 
 | Rezept | Frische | Proteinquelle | Aktiv |
 |---|---|---|---|
-| Ofenlachs mit Rosenkohl und Süsskartoffeln | frisch | fisch | 15 Min |
-| Poulet-Teriyaki-Bowl mit Reis, Brokkoli und Edamame | frisch | gefluegel | 25 Min |
-| Chili con Carne mit Kidneybohnen und Reis | frisch | rind | 20 Min |
-| Rote-Linsen-Dal mit Spinat und Skyr | robust | huelsenfruechte | 15 Min |
-| Shakshuka mit Kichererbsen und Feta | robust | eier_milch | 20 Min |
-| Vollkornpasta mit Crevetten (TK), Zucchetti und Cherrytomaten | robust | fisch | 20 Min |
+| Ofen-Poulet mit Kichererbsen, Peperoni und Skyr-Dip | frisch | gefluegel | 12 Min |
+| Tofu-Erdnuss-Pfanne mit Spitzkabis und Reis | robust | huelsenfruechte | 14 Min |
+| Rindshack-Linsen-Bolognese mit Vollkornpasta | frisch | rind | 12 Min |
 
-Ziel: mind. ca. 30 g Protein pro Portion, alle Zutaten bei Coop oder Migros erhältlich. Die Nährwerte sind vorerst Schätzungen (`nutrition_source = 'schaetzung'`).
+Ziel: mind. ca. 30 g Protein pro Portion, alle Zutaten bei Coop oder Migros erhältlich. Jedes Rezept hat ein Foto (siehe «Rezeptfotos»). Die ersten sechs Seed-Rezepte ohne Fotos sind ersetzt (Entscheid Mirko); ihre Zutaten bleiben als Katalog. Der Seed enthält nur Startwerte für die Nährwerte, `nutrition.sql` setzt die BLV-Werte.
 
 ## Spätere Meilensteine
 

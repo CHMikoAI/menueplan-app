@@ -267,6 +267,61 @@
         "salt": 0.08
       },
       "note": "Nicht im BLV"
+    },
+    {
+      "id": "0d3700f7-d271-432d-8761-89687b2aa655",
+      "name": "Rote Zwiebeln",
+      "blv_id": 351660,
+      "note": "Nächstes Lebensmittel: Zwiebel"
+    },
+    {
+      "id": "5accbeab-7775-4761-bf5e-e28af4ae3d5b",
+      "name": "Passata",
+      "blv_id": 351964,
+      "note": "Nächstes Lebensmittel: geschälte Tomaten aus der Dose; «Tomatenpüree» im BLV ist Tomatenmark (konzentriert)"
+    },
+    {
+      "id": "771dfb50-9ce2-40db-b71d-bd48ad4297c5",
+      "name": "Rüebli",
+      "blv_id": 351294
+    },
+    {
+      "id": "c986ff8c-4fd0-4684-9de1-5118f5f409f6",
+      "name": "Oregano, getrocknet",
+      "estimate": {
+        "kcal": 265,
+        "protein": 9,
+        "fat": 4.3,
+        "saturated_fat": 1.6,
+        "carbs": 26.4,
+        "sugar": 4.1,
+        "fiber": 42.5,
+        "salt": 0.06
+      },
+      "note": "Nicht im BLV"
+    },
+    {
+      "id": "323f4a97-602a-41ff-beb7-28568494ea27",
+      "name": "Tofu nature",
+      "blv_id": 351464
+    },
+    {
+      "id": "4be45407-e7da-487f-81a8-b86475a47bb1",
+      "name": "Spitzkabis",
+      "blv_id": 351725,
+      "note": "Nächstes Lebensmittel: Weisskohl"
+    },
+    {
+      "id": "4c4cb581-3769-49ba-8f46-ca55bcb8352e",
+      "name": "Erdnussmus",
+      "blv_id": 352464,
+      "note": "Erdnussmus sind gemahlene geröstete Erdnüsse ohne Zusätze; «Erdnussbutter» im BLV enthält Salz und Zucker"
+    },
+    {
+      "id": "d45b3218-c33a-408f-9dab-4090e09ab3e3",
+      "name": "Limetten",
+      "blv_id": 351936,
+      "note": "Nächstes Lebensmittel: Zitrone (Limette fehlt im BLV)"
     }
   ]
 }
