@@ -358,7 +358,7 @@ function DayHeader({
   trailing?: ReactNode
 }) {
   return (
-    <header className="flex items-center gap-3">
+    <header className="@container flex items-center gap-3">
       <DayMark filled={filled} />
       <h2 className={`font-extrabold ${status === 'past' ? 'text-ink-muted' : ''}`}>{WEEKDAY_LONG[day]}</h2>
       <span className="text-sm text-ink-muted tabular-nums">{formatShortDate(date)}</span>
@@ -369,7 +369,7 @@ function DayHeader({
 
 const todayRing = (status: DayStatus) => (status === 'today' ? 'ring-2 ring-primary' : 'ring-1 ring-line')
 
-/** A day with a dish: the recipe and «Kochen» (or «Gekocht»). Nothing else. */
+/** A day with a dish: the photo row of the recipe and, next to the day, «Kochen» (or «Gekocht»). */
 function MealDay({
   day,
   date,
@@ -392,33 +392,41 @@ function MealDay({
   return (
     <li id={`tag-${day}`} className="scroll-mt-4">
       <article className={`rounded-3xl bg-card p-4 shadow-sm ${todayRing(status)}`}>
-        <DayHeader day={day} date={date} status={status} filled />
+        <DayHeader
+          day={day}
+          date={date}
+          status={status}
+          filled
+          trailing={
+            // The words need room next to a long day («Donnerstag»): on narrow phones only the
+            // icon and the check show (screen readers still get the words).
+            cooked && rating ? (
+              <span className="inline-flex min-h-11 items-center gap-2 text-sm font-bold">
+                <span className="flex size-7 items-center justify-center rounded-full bg-accent text-on-accent">
+                  <CheckIcon className="size-4" strokeWidth={3} />
+                </span>
+                <span className="sr-only @min-[20rem]:not-sr-only">Gekocht</span>
+                <span aria-hidden="true">{ratingOption(rating.rating).emoji}</span>
+                <span className="sr-only">{ratingOption(rating.rating).label}</span>
+              </span>
+            ) : (
+              <Link
+                to={`/kochen/${recipe.id}?portionen=${item.portions}`}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-accent px-3 text-sm font-bold text-on-accent transition active:scale-95 @min-[19rem]:px-4"
+              >
+                <PotIcon className="size-5" />
+                <span className="sr-only @min-[19rem]:not-sr-only">Kochen</span>
+              </Link>
+            )
+          }
+        />
 
         <Link
           to={`/rezepte/${recipe.id}?portionen=${item.portions}`}
           className="mt-3 block rounded-2xl transition active:scale-[0.99]"
         >
-          <RecipeRow recipe={recipe} protein={protein} />
+          <RecipeRow recipe={recipe} protein={protein} size="lg" />
         </Link>
-
-        <div className="mt-3">
-          {cooked && rating ? (
-            <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent">
-              <CheckIcon className="size-4" strokeWidth={3} />
-              Gekocht
-              <span aria-hidden="true">{ratingOption(rating.rating).emoji}</span>
-              <span className="sr-only">{ratingOption(rating.rating).label}</span>
-            </span>
-          ) : (
-            <Link
-              to={`/kochen/${recipe.id}?portionen=${item.portions}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent transition active:scale-95"
-            >
-              <PotIcon className="size-5" />
-              Kochen
-            </Link>
-          )}
-        </div>
       </article>
     </li>
   )

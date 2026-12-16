@@ -191,7 +191,7 @@ function PlanWizard({
                   {group.title && (
                     <h2 className="mb-2 px-1 text-sm font-bold tracking-wide text-ink-muted uppercase">{group.title}</h2>
                   )}
-                  <ul className="flex flex-col gap-3">
+                  <ul className="grid gap-4 sm:grid-cols-2">
                     {group.list.map((recipe) => (
                       <li key={recipe.id}>
                         <SelectableRecipeCard

@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react'
-import { FRESHNESS_LABELS, PROTEIN_SOURCE_LABELS } from '../lib/constants'
+import { useCallback, useState, type ReactNode } from 'react'
+import { FRESHNESS_LABELS } from '../lib/constants'
 import type { Freshness, ProteinSource } from '../lib/types'
 import { formatQuantity, type Quantity } from '../lib/units'
-import { CheckIcon, ClockIcon, MinusIcon, PersonIcon, PlusIcon } from './icons'
+import { CheckIcon, MinusIcon, PersonIcon, PlusIcon } from './icons'
 
-/** Placeholder look per protein source until recipes have photos. */
+/** Stand-in per protein source for a recipe without a photo (or whose photo does not load). */
 const TILE_STYLES: Record<ProteinSource, { className: string; emoji: string }> = {
   fisch: { className: 'bg-primary', emoji: '🐟' },
   gefluegel: { className: 'bg-accent', emoji: '🐔' },
@@ -16,23 +16,64 @@ const TILE_STYLES: Record<ProteinSource, { className: string; emoji: string }> =
 
 type TileRecipe = { title: string; image_url: string | null; protein_source: ProteinSource }
 
+/**
+ * The recipe photo, filling the box that `className` sizes (cropped, never stretched). A quiet
+ * placeholder shows while it loads, then it fades in. Without a photo, or when it cannot be
+ * loaded, the emoji tile of the protein source stands in. Decorative: the title is always next
+ * to it. `priority` loads it at once and first (the photo at the top of the recipe page).
+ */
 export function RecipeTile({
   recipe,
   className = '',
   emojiClassName = 'text-4xl',
+  priority = false,
 }: {
   recipe: TileRecipe
   className?: string
   emojiClassName?: string
+  priority?: boolean
 }) {
-  if (recipe.image_url) {
-    return <img src={recipe.image_url} alt="" className={`object-cover ${className}`} loading="lazy" />
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const url = recipe.image_url
+  if (url && url !== failedUrl) {
+    return (
+      <div className={`overflow-hidden bg-ink/5 ${className}`}>
+        <RecipePhoto key={url} url={url} priority={priority} onError={() => setFailedUrl(url)} />
+      </div>
+    )
   }
   const style = TILE_STYLES[recipe.protein_source]
   return (
     <div className={`flex items-center justify-center ${style.className} ${className}`} aria-hidden="true">
       <span className={emojiClassName}>{style.emoji}</span>
     </div>
+  )
+}
+
+function RecipePhoto({ url, priority, onError }: { url: string; priority: boolean; onError: () => void }) {
+  const [shown, setShown] = useState<'no' | 'fade' | 'at-once'>('no')
+  // A photo the page already loaded is complete when it mounts: show it at once, without the
+  // fade. The transition is only set together with the change to visible, so it never runs then.
+  const checkComplete = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth > 0) setShown('at-once')
+  }, [])
+  const visibility = {
+    no: 'opacity-0',
+    fade: 'opacity-100 transition-opacity duration-300',
+    'at-once': 'opacity-100',
+  }[shown]
+  return (
+    <img
+      ref={checkComplete}
+      src={url}
+      alt=""
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      decoding="async"
+      onLoad={() => setShown((s) => (s === 'no' ? 'fade' : s))}
+      onError={onError}
+      className={`size-full object-cover ${visibility}`}
+    />
   )
 }
 
@@ -50,59 +91,60 @@ export type RecipeSummary = TileRecipe & {
   freshness: Freshness
 }
 
-/** Meta line: active time, protein per portion and protein source. */
-export function RecipeMeta({ recipe, protein }: { recipe: RecipeSummary; protein: number | null }) {
+/** The one meta line of a recipe in lists: active time and protein per portion. */
+function RecipeMetaLine({ recipe, protein }: { recipe: RecipeSummary; protein: number | null }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-muted">
-      <span className="inline-flex items-center gap-1">
-        <ClockIcon className="size-4" />
-        {recipe.active_minutes} Min aktiv
-      </span>
-      {protein !== null && <span className="font-semibold text-ink">ca. {protein} g Protein</span>}
-      <Chip>{PROTEIN_SOURCE_LABELS[recipe.protein_source]}</Chip>
-    </div>
+    <p className="mt-1 text-sm text-ink-muted">
+      {recipe.active_minutes} Min{protein !== null && ` · ${protein} g Protein`}
+    </p>
   )
 }
 
+/**
+ * Content of a recipe card: the photo across the top, title and one meta line below. The card
+ * itself (link or button) brings `overflow-hidden rounded-3xl bg-card`, so the photo fills its top.
+ */
 export function RecipeCardBody({ recipe, protein }: { recipe: RecipeSummary; protein: number | null }) {
   return (
-    <div className="flex gap-4">
-      <RecipeTile recipe={recipe} className="size-24 shrink-0 rounded-2xl" />
-      <div className="min-w-0 flex-1 py-0.5">
-        <h3 className="line-clamp-3 leading-snug font-bold">{recipe.title}</h3>
-        <div className="mt-2">
-          <RecipeMeta recipe={recipe} protein={protein} />
-        </div>
+    <>
+      <RecipeTile recipe={recipe} className="aspect-video w-full" emojiClassName="text-6xl" />
+      <div className="px-4 pt-3 pb-4">
+        <h3 className="line-clamp-3 text-lg leading-snug font-bold">{recipe.title}</h3>
+        <RecipeMetaLine recipe={recipe} protein={protein} />
       </div>
-    </div>
+    </>
   )
 }
 
-/** Compact recipe line for lists: small tile, title, one meta line (time · protein). */
+/** Compact recipe line: square photo, title, one meta line. `lg` for the days of the week. */
 export function RecipeRow({
   recipe,
   protein,
   trailing,
+  size = 'md',
 }: {
   recipe: RecipeSummary
   protein: number | null
   trailing?: ReactNode
+  size?: 'md' | 'lg'
 }) {
   return (
     <div className="flex items-center gap-3">
-      <RecipeTile recipe={recipe} className="size-14 shrink-0 rounded-2xl" emojiClassName="text-2xl" />
+      <RecipeTile
+        recipe={recipe}
+        className={`shrink-0 rounded-2xl ${size === 'lg' ? 'size-22 max-[359px]:size-18' : 'size-16'}`}
+        emojiClassName={size === 'lg' ? 'text-4xl' : 'text-2xl'}
+      />
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 leading-snug font-bold">{recipe.title}</h3>
-        <p className="mt-0.5 text-sm text-ink-muted">
-          {recipe.active_minutes} Min{protein !== null && ` · ca. ${protein} g Protein`}
-        </p>
+        <h3 className={`leading-snug font-bold ${size === 'lg' ? 'line-clamp-3' : 'line-clamp-2'}`}>{recipe.title}</h3>
+        <RecipeMetaLine recipe={recipe} protein={protein} />
       </div>
       {trailing}
     </div>
   )
 }
 
-/** Recipe card that can be selected (multi-select). */
+/** Photo card that can be selected (multi-select); the check sits on the photo. */
 export function SelectableRecipeCard({
   recipe,
   protein,
@@ -119,16 +161,14 @@ export function SelectableRecipeCard({
       type="button"
       aria-pressed={selected}
       onClick={onToggle}
-      className={`relative w-full rounded-3xl bg-card p-3 text-left shadow-sm transition active:scale-[0.99] ${
+      className={`relative block h-full w-full overflow-hidden rounded-3xl bg-card text-left shadow-sm transition active:scale-[0.99] ${
         selected ? 'ring-[3px] ring-primary' : 'ring-1 ring-line'
       }`}
     >
-      <div className="pr-8">
-        <RecipeCardBody recipe={recipe} protein={protein} />
-      </div>
+      <RecipeCardBody recipe={recipe} protein={protein} />
       <span
-        className={`absolute top-2 right-2 flex size-8 items-center justify-center rounded-full transition ${
-          selected ? 'bg-accent text-on-accent' : 'bg-surface text-transparent ring-1 ring-line'
+        className={`absolute top-3 right-3 flex size-9 items-center justify-center rounded-full shadow-md transition ${
+          selected ? 'bg-accent text-on-accent' : 'bg-card/85 text-transparent ring-1 ring-line backdrop-blur-sm'
         }`}
         aria-hidden="true"
       >

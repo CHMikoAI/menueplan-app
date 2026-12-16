@@ -100,16 +100,23 @@ function RecipeDetail({
 
   return (
     <article className="pb-4">
-      <button
-        type="button"
-        onClick={goBack}
-        className="inline-flex min-h-11 items-center gap-1 pt-3 pr-3 text-sm font-semibold text-ink-muted"
-      >
-        <ChevronLeftIcon className="size-5" />
-        Zurück
-      </button>
-
-      <RecipeTile recipe={recipe} className="mt-1 h-44 w-full rounded-3xl" emojiClassName="text-7xl" />
+      {/* The photo spans the screen on the phone; «Zurück» sits on it as a round button. */}
+      <div className="relative -mx-4 sm:mx-0 sm:mt-4">
+        <RecipeTile
+          recipe={recipe}
+          priority
+          className="aspect-[3/2] w-full rounded-b-[2rem] sm:aspect-video sm:rounded-3xl"
+          emojiClassName="text-7xl"
+        />
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Zurück"
+          className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full bg-card/90 shadow-md ring-1 ring-line backdrop-blur-sm transition active:scale-95"
+        >
+          <ChevronLeftIcon className="size-6" />
+        </button>
+      </div>
 
       <h1 className="mt-5 text-2xl leading-tight font-extrabold tracking-tight">{recipe.title}</h1>
       {recipe.description && <p className="mt-2 text-ink-muted">{recipe.description}</p>}

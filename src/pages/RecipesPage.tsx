@@ -5,7 +5,7 @@ import { useRecipes } from '../data/recipes'
 import { useReferenceAmounts, useUserSettings } from '../data/settings'
 import { recipeNutritionPerPortion, roundNutrition } from '../lib/nutrition'
 
-/** Simple list of all recipes. Favourites and filters follow in milestone 4. */
+/** All recipes as photo cards. Favourites and filters follow in milestone 4. */
 export function RecipesPage() {
   const recipes = useRecipes()
   const settings = useUserSettings()
@@ -36,12 +36,12 @@ export function RecipesPage() {
   return (
     <>
       {header}
-      <ul className="flex flex-col gap-3">
+      <ul className="grid gap-4 sm:grid-cols-2">
         {recipes.data.map((recipe) => (
           <li key={recipe.id}>
             <Link
               to={`/rezepte/${recipe.id}`}
-              className="block rounded-3xl bg-card p-3 shadow-sm ring-1 ring-line transition active:scale-[0.99]"
+              className="block h-full overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-line transition active:scale-[0.99]"
             >
               <RecipeCardBody
                 recipe={recipe}
